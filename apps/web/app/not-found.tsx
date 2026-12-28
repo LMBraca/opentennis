@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteShell } from '@/components/site-shell';
 import { PageBody, PageHeader } from '@/components/page-header';
+import { BesidePhoto } from '@/components/photo';
 import { LanguageToggle } from '@/components/language-toggle';
 import { SiteNav } from '@/components/site-nav';
 import { currentLocale } from '@/lib/i18n/server';
@@ -25,12 +26,14 @@ export default async function NotFound() {
           nav={<SiteNav dict={dict} />}
           actions={<LanguageToggle active={locale} />}
         />
-        <PageBody width="measure">
-          <p className={styles.body}>{dict.notFoundBody}</p>
-          <nav className={styles.actions} aria-label={dict.notFoundTitle}>
-            <Link href="/">{dict.notFoundHome}</Link>
-            <Link href="/search">{dict.notFoundSearch}</Link>
-          </nav>
+        <PageBody>
+          <BesidePhoto name="umpireChair">
+            <p className={styles.body}>{dict.notFoundBody}</p>
+            <nav className={styles.actions} aria-label={dict.notFoundTitle}>
+              <Link href="/">{dict.notFoundHome}</Link>
+              <Link href="/search">{dict.notFoundSearch}</Link>
+            </nav>
+          </BesidePhoto>
         </PageBody>
       </main>
     </SiteShell>

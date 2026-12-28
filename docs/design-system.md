@@ -53,6 +53,8 @@ Warm neutrals — a cool gray UI next to clay orange reads cheap. Everything is 
   --hard-600: #1B4668;
   --hard-500: #26618F;  /* data/secondary, charts, seeds */
   --grass-500: #2F5D3A; /* confirmed, completed */
+  --court-700: #33421C; /* the draw's court, light stripe */
+  --court-800: #293616; /* the draw's court, dark stripe */
 
   /* State */
   --optic-500: #D4E04B; /* LIVE ONLY. Never decorative. */
@@ -143,9 +145,41 @@ The system's signature component. Appears in brackets, schedules, and result lis
 
 - Fixed-width score columns so every node in a bracket aligns vertically — columns, not inline text.
 - 2px left rule: `--clay-500` for the winner's row, `--optic-500` animated for a live match, `--line-200` for undecided.
+- The winner's row is tinted `--clay-100` once the match is complete, so the result reads at 50% zoom where the rule does not.
+- A match nobody has played yet is `waiting`: both names in full ink. Grey means beaten, and nobody has been.
+- The whole node is the link to its match page. A bye has no page and is not a link.
+- A draw whose names need two lines a side (doubles with full names) gets taller nodes throughout. `geometryFor` decides; the text is never clipped.
 - Seeds as superscript, `--hard-500`. **Often absent** — most draws are unseeded, since the product has no ratings. The node must look deliberate with no superscript at all, not like something failed to load. Don't reserve space for a missing seed.
 - Undecided sides render their source ("Winner of QF2", "Group 2 · 1st") in `--ink-300` italic.
 - Retirement/walkover shown as a `label`-styled suffix: `RET`, `W/O`, `DEF`.
+
+### The court under a draw
+
+The bracket sits on `--court-700` and `--court-800`, one mown stripe per round, edge to edge. A draw of up to four rounds starts on the same edge as the page title; a deeper one takes the full width. Stripes follow the zoom, so a round always sits on its own stripe. On a phone each round's column is a stripe.
+
+Apart from the plate on the home card and the scoreboard on a match, this is the only dark surface between the masthead and the footer. Round robins, lists and everything in admin stay on paper, and print drops the court entirely.
+
+### Standings
+
+A round robin opens with its table: position, player, played, won, lost, sets, points, and every result so far as a mark. Marks carry their meaning in shape and in text for a screen reader, never in colour alone. When a tie was broken, the sentence under the table says by what. A table that reorders without explaining itself starts arguments at the club.
+
+### The order of play
+
+`/t/:slug/order`, public, linked from every draw and from the home card once anything has a time. One day at a time, one column per court, earliest first. A match with a time and no court goes in a last column that says so. Matches with no time are counted under the list and never listed as if they were scheduled.
+
+### The match page
+
+The score is the largest thing on it. Below that: when and where, each side's path to this match, and who the winner meets next. Every match named there is a link, so the page is a way through the draw and not a dead end.
+
+### Photographs
+
+Real photographs, in full colour, of courts and the things on them. `Photo` crops one to the box it is given; `BesidePhoto` puts one beside a narrow form or text. They go where a page would otherwise have an empty third, and never push scores or matches down: the order of play drops its picture on a phone, and the match page puts it last.
+
+Type never sits on a photograph. It gets a solid plate (the home card), because the pictures are meant to be swapped and nobody will recheck the contrast. They are decoration, so the alt is empty. Sources, licences and how to use the club's own are in `docs/photos.md`.
+
+### The place line
+
+The first line of a public masthead: the date, then "Mexicali, 20°". The temperature comes from the airport's hourly report. It is decoration, so when the report is late, missing or older than three hours the line says "Mexicali" and nothing else changes.
 
 ### The category system
 

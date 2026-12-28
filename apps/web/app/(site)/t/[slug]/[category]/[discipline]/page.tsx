@@ -10,6 +10,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { listDraws, loadDraw } from '@/lib/queries';
+import { hasOrderOfPlay } from '@/lib/order-of-play';
 import { drawLabel, drawSegment, parseDrawSegment } from '@/lib/divisions';
 import { Bracket } from '@/components/bracket';
 import { RoundRobinView } from '@/components/round-robin-view';
@@ -17,8 +18,10 @@ import { DrawSwitcher } from '@/components/draw-switcher';
 import { LanguageToggle } from '@/components/language-toggle';
 import { LiveUpdates } from '@/components/live-updates';
 import { PageHeader } from '@/components/page-header';
+import { PlaceLine } from '@/components/place-line';
 import { currentLocale } from '@/lib/i18n/server';
-import { dictionary, fill } from '@/lib/i18n/dictionaries';
+import { dictionary, fill, intlLocale } from '@/lib/i18n/dictionaries';
+import { tournamentDateRange } from '@/lib/venue-time';
 import styles from './draw.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -58,8 +61,13 @@ export default async function DrawPage({ params }: Params) {
 
   const locale = await currentLocale();
   const dict = dictionary(locale);
-  const draws = await listDraws(draw.tournament.id);
+  const [draws, hasOrder] = await Promise.all([
+    listDraws(draw.tournament.id),
+    hasOrderOfPlay(draw.tournament.id),
+  ]);
   const isRoundRobin = draw.stage?.kind === 'roundRobin';
+  const segment = drawSegment(parsed.division, parsed.discipline);
+  const basePath = `/t/${slug}/${category}/${segment}`;
   /*
    * SCR-8: only subscribe while results can still change. A finished or
    * cancelled tournament would otherwise have every visitor hold an open
@@ -88,6 +96,16 @@ export default async function DrawPage({ params }: Params) {
        * who wants the field size counts the lines.
        */}
       <PageHeader
+        place={
+          <PlaceLine
+            date={tournamentDateRange(
+              draw.tournament.startDate,
+              draw.tournament.endDate,
+              intlLocale(locale),
+            )}
+            dict={dict}
+          />
+        }
         back={{ href: `/t/${slug}`, label: draw.tournament.name }}
         title={drawLabel(draw.category.code, parsed.division, parsed.discipline, dict)}
         actions={<LanguageToggle active={locale} />}
@@ -98,7 +116,8 @@ export default async function DrawPage({ params }: Params) {
           tournamentSlug={slug}
           draws={draws}
           activeCategorySlug={category}
-          activeDiscipline={drawSegment(parsed.division, parsed.discipline)}
+          activeDiscipline={segment}
+          order={hasOrder ? { label: dict.orderOfPlay, active: false } : undefined}
           labels={dict}
         />
       </div>
@@ -118,11 +137,19 @@ export default async function DrawPage({ params }: Params) {
 
       <section className={styles.body}>
         {draw.stage === null ? (
-          <p className={styles.empty}>{dict.notGenerated}</p>
+          <p className={`${styles.sheet} ${styles.empty}`}>{dict.notGenerated}</p>
         ) : isRoundRobin ? (
-          <RoundRobinView rounds={draw.rounds} dict={dict} />
+          <div className={styles.sheet}>
+            <RoundRobinView
+              rounds={draw.rounds}
+              groups={draw.groups}
+              dict={dict}
+              locale={locale}
+              basePath={basePath}
+            />
+          </div>
         ) : (
-          <Bracket rounds={draw.rounds} dict={dict} />
+          <Bracket rounds={draw.rounds} dict={dict} basePath={basePath} />
         )}
 
         {/*
@@ -137,6 +164,7 @@ export default async function DrawPage({ params }: Params) {
         */}
         {draw.consolation !== null && (
           <section className={styles.consolation}>
+            <div className={styles.consolationHead}>
             <h2 className={styles.consolationTitle}>{dict.consolation}</h2>
             {/*
               OT-8. ITS count, not the main draw's. QA saw "7 Partidos"
@@ -148,6 +176,7 @@ export default async function DrawPage({ params }: Params) {
                 ? dict.matchCount1
                 : fill(dict.matchCountN, { n: String(consolationMatchCount) })}
             </p>
+            </div>
             {/* RV-2: the explainer is gone. The heading plus the bracket
                 underneath carry it; a paragraph of rules above a draw is
                 read once and then skipped forever. */}
@@ -164,7 +193,7 @@ export default async function DrawPage({ params }: Params) {
               11:00" cannot tell which of the two they are in. The heading
               scrolls away, the column title is what stays beside the match.
             */}
-            <Bracket rounds={draw.consolation.rounds} dict={dict} />
+            <Bracket rounds={draw.consolation.rounds} dict={dict} basePath={basePath} />
           </section>
         )}
 

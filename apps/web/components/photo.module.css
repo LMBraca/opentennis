@@ -1,0 +1,33 @@
+.box {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-data);
+  background: var(--court-700);
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.beside { display: grid; gap: var(--space-12); }
+.column { min-width: 0; max-width: 38rem; }
+.side { aspect-ratio: 4 / 3; }
+/* Both pictures used here are tall, with their subject above the middle. */
+.side .image { object-position: center 30%; }
+
+@media (min-width: 900px) {
+  .beside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+  /* As tall as the column beside it, so the two end on the same line. */
+  .side { aspect-ratio: auto; min-height: 24rem; }
+}
+
+@media print {
+  .box { display: none; }
+}

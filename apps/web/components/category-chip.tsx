@@ -111,12 +111,17 @@ export function PendingBadge({ count }: { readonly count: number }): ReactNode {
   );
 }
 
-/** Live indicator. The only place optic yellow is permitted. */
-export function LiveDot(): ReactNode {
+/**
+ * Live indicator. The only place optic yellow is permitted.
+ *
+ * `label` is required rather than defaulted: it used to be the literal
+ * "Live", so the Spanish home page announced a match in English.
+ */
+export function LiveDot({ label }: { readonly label: string }): ReactNode {
   return (
     <span className={styles.liveWrap}>
       <span className={styles.liveDot} aria-hidden="true" />
-      <span className={styles.liveText}>Live</span>
+      <span className={styles.liveText}>{label}</span>
     </span>
   );
 }

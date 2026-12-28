@@ -1,3 +1,148 @@
 .page { background: var(--paper-50); color: var(--ink-900); font-family: var(--font-text); }
-.players { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-6); }
-.playerLink { font-family: var(--font-text); font-size: var(--type-body); color: var(--clay-500); }
+
+.layout { display: grid; gap: var(--space-8); align-items: start; }
+.main { display: grid; gap: var(--space-3); min-width: 0; }
+/* On its own the scoreboard keeps a scoreboard's width, not the page's. */
+.layout:not([data-path]) .main { max-width: 40rem; }
+
+/* Under everything on a phone. On a desk it fills what the scoreboard leaves
+   beside a long path, and gives way to nothing when the path is short. */
+.photo { aspect-ratio: 16 / 9; }
+.layout:not([data-path]) .photo { max-width: 40rem; }
+
+@media (min-width: 960px) {
+  .layout[data-path] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto minmax(12rem, 1fr);
+  }
+  .layout[data-path] > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .layout[data-path] > .photo { grid-column: 1; grid-row: 2; align-self: stretch; aspect-ratio: auto; }
+}
+
+/*
+ * The scoreboard stands on the same grass as the draw: one stripe per side,
+ * so the page a match opens onto looks like the place it was opened from.
+ */
+.board {
+  overflow: hidden;
+  border-radius: var(--radius-data);
+  background: var(--court-700);
+  color: var(--paper-0);
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+  color: rgb(255 255 255 / 0.8);
+}
+.time { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--paper-0); }
+
+/* Optic yellow as text: allowed here because the ground is dark. */
+.live { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; color: var(--optic-500); }
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--optic-500);
+  animation: ot-live-pulse 1600ms var(--ease-in-out-rally) infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liveDot { animation: none; }
+}
+
+/* Under a scoreboard a lone green dot reads as a stray pixel, so while the
+   connection is healthy only a screen reader hears about it. Losing it still
+   says so in words. */
+.updates > [data-status='live'] > [aria-hidden] { display: none; }
+
+.sides { margin: 0; padding: 0; list-style: none; }
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 5.5rem;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+}
+.side:first-child { background: var(--court-800); }
+
+.names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-size: var(--type-title-l);
+  line-height: var(--type-title-l-lh);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.side[data-state='lost'] .names { font-weight: 500; color: rgb(255 255 255 / 0.72); }
+.side[data-state='undecided'] .names {
+  font-size: var(--type-title-m);
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.player { color: inherit; text-decoration: none; }
+.player:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.player:focus-visible { outline: 2px solid var(--paper-0); outline-offset: 3px; }
+
+.seed {
+  align-self: flex-start;
+  padding-top: var(--space-4);
+  font-size: var(--type-body-sm);
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.72);
+}
+
+/* Columns, not inline text, so the two rows line up set by set. */
+.sets { display: flex; gap: var(--space-2); margin-left: auto; }
+.set {
+  display: inline-flex;
+  justify-content: center;
+  width: 2.25rem;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 85;
+  font-weight: 700;
+  font-size: var(--type-display-l);
+  line-height: var(--type-display-l-lh);
+  font-variant-numeric: tabular-nums;
+}
+.set[data-lost] { font-weight: 500; color: rgb(255 255 255 / 0.6); }
+.tiebreak { font-size: var(--type-body-sm); line-height: 1.25rem; font-weight: 500; }
+
+.result {
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+  color: rgb(255 255 255 / 0.8);
+}
+
+@media (max-width: 559px) {
+  .when,
+  .side,
+  .result { padding-inline: var(--space-4); }
+  .names { font-size: var(--type-title-m); line-height: var(--type-title-m-lh); }
+  .seed { padding-top: var(--space-3); }
+  .sets { gap: var(--space-1); }
+  .set {
+    width: 1.75rem;
+    font-size: var(--type-display-m);
+    line-height: var(--type-display-m-lh);
+  }
+}
+
+@media print {
+  .board { background: none; color: #000; border: 1px solid #000; }
+  .side:first-child { background: none; }
+  .when, .time, .names, .set, .seed, .result { color: #000 !important; }
+}

@@ -85,11 +85,35 @@ export function instantToWallClock(instant: Date): Date {
   return new Date(wallFieldsOf(instant.getTime()));
 }
 
+/** "2026-12-28" on the venue's calendar. Sorts, and goes in a URL. */
+export function venueDayKey(instant: Date): string {
+  return instantToWallClock(instant).toISOString().slice(0, 10);
+}
+
+/**
+ * "lunes, 28 de diciembre" -> "Lunes, 28 de diciembre".
+ *
+ * Spanish days are lower case mid-sentence, which is how Intl gives them. A
+ * date standing on its own line starts one.
+ */
+export function sentenceCase(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
 export function venueDateFormatter(locale: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    timeZone: VENUE_TIME_ZONE,
+  });
+}
+
+/** The weekday and the number, for a strip of days. Read it with formatToParts. */
+export function venueShortDayFormatter(locale: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
     timeZone: VENUE_TIME_ZONE,
   });
 }

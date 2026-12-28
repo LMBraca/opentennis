@@ -36,11 +36,10 @@ ladder, and nothing else. `development` keeps seeded players and a draft
 tournament to work against.
 
 **Demo data for screenshots** — a tournament mid-event, with generated draws,
-entered scores, advanced winners, one live match, courts and three illustrated
-updates:
+entered scores, advanced winners, one live match, courts and three updates with
+photographs from `apps/web/public/photos/` (sources in `docs/photos.md`):
 
 ```sh
-node scripts/make-demo-images.mjs   # once; writes apps/web/public/demo/*.png
 cd packages/db && set -a && . ../../.env.local && set +a && npx tsx src/seed-demo.ts
 ```
 

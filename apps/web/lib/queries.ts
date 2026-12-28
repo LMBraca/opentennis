@@ -8,12 +8,14 @@
 import 'server-only';
 import { and, asc, count, desc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 import { schema } from '@opentennis/db';
+import type { ScoringFormat } from '@opentennis/engine';
 import { db, orgId } from './db';
 import type { DrawSource, StageSummaryConfig } from './draw-text';
 import { drawSegment, type Discipline, type Division } from './divisions';
 import { fullPlayerName, isDevelopmentFixturePlayer } from './player-name';
 import { reconcileScheduleDisplay } from './schedule-display';
 import { isCellLinkable, overviewCellState } from './overview-cell';
+import { resolveScoringFormat } from './match-result';
 
 export interface TournamentSummary {
   readonly id: string;
@@ -277,6 +279,8 @@ export interface DrawRound {
   readonly roundIndex: number;
   readonly kind: string;
   readonly groupId: string | null;
+  /** What a result in this round is read under: its own scoring, or the draw's. */
+  readonly format: ScoringFormat;
   readonly matches: readonly DrawMatch[];
 }
 
@@ -288,6 +292,8 @@ export interface DrawView {
     venue: string | null;
     /** Drives whether the page subscribes to live updates (SCR-8). */
     status: string;
+    startDate: string | null;
+    endDate: string | null;
   };
   readonly category: { id: string; code: string; slug: string; rank: number };
   readonly discipline: 'singles' | 'doubles';
@@ -333,7 +339,7 @@ export interface DrawView {
  * English sentence baked into a data query, which then appeared verbatim on
  * a Spanish page, and which the draw sheet tested with `=== 'Bye'`.
  */
-function sourceFor(
+export function sourceFor(
   kind: string | null,
   sourceMatchId: string | null,
   sourceRank: number | null,
@@ -409,6 +415,8 @@ async function loadDrawRow(
       venue: schema.tournaments.venue,
       visibility: schema.tournaments.visibility,
       tournamentStatus: schema.tournaments.status,
+      startDate: schema.tournaments.startDate,
+      endDate: schema.tournaments.endDate,
       matchMinutes: schema.tournaments.matchMinutes,
       minRestMinutes: schema.tournaments.minRestMinutes,
       categoryId: schema.categories.id,
@@ -419,6 +427,12 @@ async function loadDrawRow(
       format: schema.events.format,
       eventStatus: schema.events.status,
       division: schema.events.division,
+      setsToWin: schema.events.setsToWin,
+      gamesPerSet: schema.events.gamesPerSet,
+      tiebreakAt: schema.events.tiebreakAt,
+      tiebreakTo: schema.events.tiebreakTo,
+      decidingSetMode: schema.events.decidingSetMode,
+      adScoring: schema.events.adScoring,
     })
     .from(schema.events)
     .innerJoin(schema.tournaments, eq(schema.tournaments.id, schema.events.tournamentId))
@@ -492,6 +506,8 @@ async function loadDrawRow(
       slug: head.tournamentSlug,
       venue: head.venue,
       status: head.tournamentStatus,
+      startDate: head.startDate,
+      endDate: head.endDate,
     },
     category: {
       id: head.categoryId,
@@ -525,6 +541,7 @@ async function loadDrawRow(
       kind: schema.rounds.kind,
       groupId: schema.rounds.groupId,
       stageId: schema.rounds.stageId,
+      scoringOverride: schema.rounds.scoringOverride,
     })
     .from(schema.rounds)
     .where(
@@ -721,6 +738,7 @@ async function loadDrawRow(
       roundIndex: r.roundIndex,
       kind: r.kind,
       groupId: r.groupId,
+      format: resolveScoringFormat(head, r.scoringOverride),
       matches: (matchesByRound.get(r.id) ?? []).sort((a, b) => a.slotIndex - b.slotIndex),
     } satisfies DrawRound,
   }));

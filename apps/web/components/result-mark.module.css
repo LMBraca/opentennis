@@ -1,0 +1,40 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--clay-500);
+  border-radius: var(--radius-pill);
+  background: var(--clay-500);
+  color: var(--paper-0);
+  font-family: var(--font-text);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.mark[data-mark='lost'] {
+  border-color: var(--ink-300);
+  background: transparent;
+  color: var(--ink-500);
+}
+
+/* A match to come holds its place with a dot, so the row still shows how
+   many are left. The box stays the same size and the columns stay true. */
+.mark[data-mark='pending'] {
+  border-color: transparent;
+  background: transparent;
+}
+.mark[data-mark='pending']::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line-200);
+}
+
+@media print {
+  .mark { border-color: #000; background: none; color: #000; }
+}

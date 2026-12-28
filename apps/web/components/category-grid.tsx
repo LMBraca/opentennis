@@ -63,6 +63,7 @@ export interface GridLabels {
   readonly notHeld: string;
   readonly noDraws: string;
   readonly notGenerated: string;
+  readonly live: string;
 }
 
 const DEFAULT_LABELS: GridLabels = {
@@ -76,6 +77,7 @@ const DEFAULT_LABELS: GridLabels = {
   notHeld: 'Not held',
   noDraws: 'No draws have been published yet.',
   notGenerated: 'This draw has not been generated yet.',
+  live: 'Live',
 };
 
 export interface CategoryGridProps {
@@ -124,7 +126,7 @@ function CellBody({ cell, labels }: { readonly cell: GridCell; readonly labels: 
         </span>
         {cell.hasDraw === false && <span className={styles.notGenerated}>{labels.notGenerated}</span>}
         <span className={styles.cellMeta}>
-          {cell.liveCount !== undefined && cell.liveCount > 0 && <LiveDot />}
+          {cell.liveCount !== undefined && cell.liveCount > 0 && <LiveDot label={labels.live} />}
           {cell.pendingCount !== undefined && cell.pendingCount > 0 && (
             <PendingBadge count={cell.pendingCount} />
           )}

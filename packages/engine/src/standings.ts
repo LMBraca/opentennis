@@ -25,6 +25,14 @@ export interface MatchResultInput {
    */
   readonly winnerEntrantId?: EntrantId | null | undefined;
   readonly sets: readonly SetGames[];
+  /**
+   * The format this match was played under, when it is not the group's.
+   *
+   * One round can override the draw's scoring, and a pro set read as a best
+   * of three is an undecided match: without this, a single overridden round
+   * made the whole table throw.
+   */
+  readonly format?: ScoringFormat | undefined;
 }
 
 export interface PointsScheme {
@@ -150,7 +158,7 @@ export function computeStandings(config: StandingsConfig): StandingsTable {
       continue;
     }
 
-    const summary = summariseMatch(result.sets, format);
+    const summary = summariseMatch(result.sets, result.format ?? format);
     const declared = result.winnerEntrantId ?? null;
 
     let winner: EntrantId;

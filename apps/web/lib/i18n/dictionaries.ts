@@ -285,6 +285,39 @@ export interface Dictionary {
   /** Header of the won–lost column on a printed round-robin box. */
   readonly wonLost: string;
 
+  /* --- Standings, the match page and the public order of play ----------- */
+  readonly standings: string;
+  readonly position: string;
+  readonly positionShort: string;
+  readonly played: string;
+  readonly playedShort: string;
+  readonly won: string;
+  readonly wonShort: string;
+  readonly lost: string;
+  readonly lostShort: string;
+  readonly points: string;
+  readonly pointsShort: string;
+  readonly sets: string;
+  readonly markWon: string;
+  readonly markLost: string;
+  readonly markPending: string;
+  readonly tieHeadToHead: string;
+  readonly tieAmongThem: string;
+  readonly tieSets: string;
+  readonly tieGames: string;
+  readonly tieOpen: string;
+  readonly pathTitle: string;
+  readonly place: string;
+  readonly placeWithTemperature: string;
+  readonly thisMatch: string;
+  readonly restRound: string;
+  readonly timeToConfirm: string;
+  readonly courtToConfirm: string;
+  readonly finished: string;
+  readonly days: string;
+  readonly today: string;
+  readonly scheduleNotPublished: string;
+
   /* PUB-5/6/9/10: the pages about people rather than draws. */
   readonly searchTitle: string;
   readonly searchPlaceholder: string;
@@ -996,6 +1029,38 @@ const en: Dictionary = {
   court: 'Cancha',
   time: 'Time',
   wonLost: 'W-L',
+  standings: 'Standings',
+  position: 'Position',
+  positionShort: 'Pos',
+  played: 'Played',
+  playedShort: 'P',
+  won: 'Won',
+  wonShort: 'W',
+  lost: 'Lost',
+  lostShort: 'L',
+  points: 'Points',
+  pointsShort: 'Pts',
+  sets: 'Sets',
+  markWon: 'Won',
+  markLost: 'Lost',
+  markPending: 'To play',
+  tieHeadToHead: '{a} is ahead of {b} for winning the match between them.',
+  tieAmongThem: '{names} are level on wins, so the matches between them decide.',
+  tieSets: '{names} are level on wins, so the share of sets won decides.',
+  tieGames: '{names} are level on wins and sets, so the share of games won decides.',
+  tieOpen: '{names} are still level: neither sets nor games separate them.',
+  pathTitle: 'Path through the draw',
+  place: 'Mexicali',
+  placeWithTemperature: 'Mexicali, {temp} °C',
+  thisMatch: 'This match',
+  restRound: 'Rest',
+  timeToConfirm: 'Time to be confirmed',
+  courtToConfirm: 'Court to be confirmed',
+  finished: 'Finished',
+  days: 'Days',
+  today: 'Today',
+  scheduleNotPublished:
+    'There is no schedule yet. Times and courts will appear here once the club sets them.',
   searchTitle: 'Find a player',
   searchPlaceholder: 'Surname',
   searchHint: 'Search everyone entered in a published tournament.',
@@ -1659,6 +1724,38 @@ const es: Dictionary = {
   // "Ganados-Perdidos". The abbreviation is what a Mexican club writes at the
   // head of that column by hand, so it is what the printed box should say.
   wonLost: 'G-P',
+  standings: 'Posiciones',
+  position: 'Posición',
+  positionShort: 'Pos',
+  played: 'Jugados',
+  playedShort: 'J',
+  won: 'Ganados',
+  wonShort: 'G',
+  lost: 'Perdidos',
+  lostShort: 'P',
+  points: 'Puntos',
+  pointsShort: 'Pts',
+  sets: 'Sets',
+  markWon: 'Ganó',
+  markLost: 'Perdió',
+  markPending: 'Por jugar',
+  tieHeadToHead: '{a} va arriba de {b} por ganar el partido entre los dos.',
+  tieAmongThem: '{names} empatan en partidos ganados; deciden los partidos entre ellos.',
+  tieSets: '{names} empatan en partidos ganados; decide el porcentaje de sets.',
+  tieGames: '{names} empatan en partidos y en sets; decide el porcentaje de juegos.',
+  tieOpen: '{names} siguen empatados: ni los sets ni los juegos los separan.',
+  pathTitle: 'Camino en el torneo',
+  place: 'Mexicali',
+  placeWithTemperature: 'Mexicali, {temp}°',
+  thisMatch: 'Este partido',
+  restRound: 'Descansa',
+  timeToConfirm: 'Horario por confirmar',
+  courtToConfirm: 'Cancha por confirmar',
+  finished: 'Finalizado',
+  days: 'Días',
+  today: 'Hoy',
+  scheduleNotPublished:
+    'Todavía no hay horarios. Aquí van a aparecer la hora y la cancha en cuanto el club los defina.',
   searchTitle: 'Buscar jugador',
   searchPlaceholder: 'Apellido',
   searchHint: 'Busca entre todos los inscritos en un torneo publicado.',

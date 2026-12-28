@@ -111,18 +111,25 @@
   margin-top: var(--space-4);
 }
 
+/*
+ * --draw-gutter is this page's side padding, published so the bracket can
+ * cancel it and run edge to edge. One number, so the two cannot disagree.
+ */
 .body {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4) var(--space-16);
-}
-
-@media (min-width: 1280px) {
-  .body { max-width: none; }
+  --draw-gutter: var(--space-4);
+  padding: var(--space-4) var(--draw-gutter) 0;
 }
 
 @media (min-width: 640px) {
-  .body { padding: var(--space-8) var(--space-8) var(--space-16); }
+  .body { --draw-gutter: var(--space-8); }
+}
+
+/* A list of groups is reading matter, not a court: it keeps the page's
+   measure and its own space underneath. */
+.sheet {
+  max-width: calc(72rem - 2 * var(--draw-gutter));
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-16);
 }
 
 .empty {
@@ -166,9 +173,12 @@
  * card: it is the same kind of thing as the draw above it, just smaller.
  */
 .consolation {
-  margin-top: var(--space-16);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--line-200);
+  margin-top: var(--space-12);
+}
+
+.consolationHead {
+  max-width: calc(72rem - 2 * var(--draw-gutter));
+  margin: 0 auto var(--space-6);
 }
 
 .consolationTitle {

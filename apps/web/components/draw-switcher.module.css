@@ -16,6 +16,18 @@
   color: var(--ink-500);
 }
 
+/* The scroller beside it keeps 2px under its chips for the scrollbar. */
+.order { margin-bottom: 2px; }
+
+/* A phone has room for the order of play or the word "Categorías", and the
+   chips beside it already say what they are. */
+@media (max-width: 639px) {
+  .label[data-beside-order] { display: none; }
+}
+@media (min-width: 640px) {
+  .order { margin-right: var(--space-3); }
+}
+
 /* Only this strip scrolls sideways, never the page body. */
 .scroller {
   display: flex;

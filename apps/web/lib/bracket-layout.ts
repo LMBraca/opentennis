@@ -107,6 +107,46 @@ function toEngineStage(rounds: readonly DrawRound[]): GeneratedStage {
   };
 }
 
+/** What fits on one line of a node beside three sets, at its 13px type. */
+const NAME_LINE_CHARS = 21;
+const NAME_LINE_HEIGHT = 18;
+
+function linesFor(name: string | null): number {
+  let lines = 1;
+  let used = 0;
+  for (const word of (name ?? '').split(' ')) {
+    const next = used === 0 ? word.length : used + 1 + word.length;
+    if (next > NAME_LINE_CHARS && used > 0) {
+      lines += 1;
+      used = word.length;
+    } else {
+      used = next;
+    }
+  }
+  return lines;
+}
+
+/**
+ * The node size this draw's names need.
+ *
+ * The default node holds two names of one line, or one of them on two. A
+ * doubles pair with full names takes two lines a side, and the second pair
+ * used to hang out of the bottom of the card and over the next match. Every
+ * node in the draw grows together, so the columns stay in step.
+ */
+export function geometryFor(rounds: readonly DrawRound[]): GeometryOptions {
+  const lines = Math.max(
+    2,
+    ...rounds.flatMap((round) =>
+      round.matches.map((match) =>
+        match.sides.reduce((sum, side) => sum + linesFor(side.name), 0),
+      ),
+    ),
+  );
+  if (lines <= 3) return DEFAULT_GEOMETRY;
+  return { ...DEFAULT_GEOMETRY, nodeHeight: lines * NAME_LINE_HEIGHT + 16 };
+}
+
 /**
  * Lay out the elimination rounds.
  *

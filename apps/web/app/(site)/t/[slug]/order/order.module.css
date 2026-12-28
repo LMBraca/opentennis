@@ -1,0 +1,130 @@
+.page { background: var(--paper-50); color: var(--ink-900); font-family: var(--font-text); }
+
+/* The draw page's strip, on the same left edge as the masthead. */
+.switcher {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+@media (min-width: 640px) {
+  .switcher { padding: 0 var(--space-8); }
+}
+.switcher + * { padding-top: var(--space-6); }
+
+.empty,
+.partial {
+  max-width: 60ch;
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  color: var(--ink-500);
+}
+.partial { margin-top: var(--space-8); font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); }
+
+/*
+ * The photograph is for the room beside four days and a date. A phone has no
+ * such room, and there the first match is what matters.
+ */
+.top { margin-bottom: var(--space-6); }
+.topText { min-width: 0; }
+.photo { display: none; }
+
+@media (min-width: 900px) {
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
+  .topText { display: flex; flex-direction: column; justify-content: space-between; }
+  .photo { display: block; min-height: 13rem; }
+  /* The court sits low in the picture; this keeps both sidelines in. */
+  .photo img { object-position: center 78%; }
+}
+
+.days { display: flex; gap: var(--space-2); overflow-x: auto; margin-bottom: var(--space-6); }
+
+.dayLink {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 3.25rem;
+  padding: var(--space-1);
+  color: var(--ink-500);
+  text-decoration: none;
+}
+.weekday { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 500; }
+
+/* Today's date in a filled circle: a calendar's own mark, not a tab. */
+.dayNumber {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 85;
+  font-weight: 700;
+  font-size: var(--type-title-l);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+.dayLink:hover .dayNumber { border-color: var(--clay-500); }
+.dayLink:focus-visible { outline: 2px solid var(--clay-500); outline-offset: -2px; }
+.dayLink[aria-current] { color: var(--ink-900); }
+.dayLink[aria-current] .dayNumber { background: var(--clay-500); color: var(--paper-0); }
+
+.head { display: flex; align-items: center; gap: var(--space-3); }
+.date {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-weight: 600;
+  font-size: var(--type-title-l);
+  line-height: var(--type-title-l-lh);
+  letter-spacing: -0.01em;
+}
+
+/* Four courts across the page's column, fewer as it narrows, one on a phone. */
+.courts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-8) var(--space-6);
+  align-items: start;
+}
+.court { min-width: 0; }
+
+/* The court's own colour across the top of its column. */
+.courtName {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-data);
+  background: var(--court-700);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-weight: 600;
+  font-size: var(--type-title-m);
+  line-height: var(--type-title-m-lh);
+  color: var(--paper-0);
+}
+
+.matches { margin: 0; padding: 0; list-style: none; }
+.match { padding: var(--space-4) 0; border-bottom: 1px solid var(--line-200); }
+.match:last-child { border-bottom: 0; }
+
+.matchHead { display: flex; align-items: baseline; gap: var(--space-3); }
+.time {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 85;
+  font-weight: 700;
+  font-size: var(--type-title-l);
+  line-height: var(--type-title-l-lh);
+  font-variant-numeric: tabular-nums;
+}
+.match[data-status='complete'] .time { color: var(--ink-500); }
+
+.done,
+.what { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--ink-500); }
+.what { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin-bottom: var(--space-2); }
+.draw { font-weight: 500; color: var(--ink-900); }
+
+@media print {
+  .switcher,
+  .days { display: none; }
+  .courtName { background: none; border-bottom: 1px solid #000; color: #000; }
+}

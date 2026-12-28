@@ -6,7 +6,15 @@
  */
 
 .node {
-  display: block;
+  /*
+   * A flex column so .rows can FILL the minimum height. `height: 100%` on
+   * the rows resolved to nothing here, because a parent with only a
+   * min-height has no height to take a percentage of: outside the bracket,
+   * where nothing sets one, every card had an empty strip under the second
+   * player.
+   */
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-height: var(--node-height);
   padding: 0;
@@ -28,11 +36,18 @@ button.node {
   min-height: max(var(--node-height), var(--tap-min));
 }
 
-button.node:hover {
-  border-color: var(--ink-300);
+a.node {
+  color: inherit;
+  text-decoration: none;
 }
 
-button.node:focus-visible {
+button.node:hover,
+a.node:hover {
+  border-color: var(--clay-500);
+}
+
+button.node:focus-visible,
+a.node:focus-visible {
   outline: 2px solid var(--clay-500);
   outline-offset: 2px;
 }
@@ -46,7 +61,7 @@ button.node:focus-visible {
   /* Two equal rows, so a node's height is predictable for the bracket
      geometry the engine computed. */
   grid-template-rows: 1fr 1fr;
-  height: 100%;
+  flex: 1;
 }
 
 .side {
@@ -71,6 +86,13 @@ button.node:focus-visible {
 
 .side[data-state='winner'] .rule {
   background: var(--clay-500);
+}
+
+/* The winner's row is tinted, so a whole round reads as a run of results
+   from across the room rather than one card at a time. Played matches only:
+   a bye moves someone on without anybody winning anything. */
+.node[data-status='complete'] .side[data-state='winner'] {
+  background: var(--clay-100);
 }
 
 .side[data-state='undecided'] .rule {
@@ -103,6 +125,8 @@ button.node:focus-visible {
    */
   overflow-wrap: break-word;
   min-width: 0;
+  /* Keeps a doubles pair's two lines off the rules above and below. */
+  padding-block: var(--node-name-pad);
 }
 
 .side[data-state='loser'] .name {
@@ -172,7 +196,9 @@ button.node:focus-visible {
 .tiebreak {
   font-size: 0.5625rem;
   font-weight: 500;
-  vertical-align: super;
+  /* The cell is a flex row, where vertical-align does nothing and the points
+     sat on the baseline like a subscript. */
+  align-self: flex-start;
   line-height: 1;
   margin-left: 1px;
   color: var(--ink-500);

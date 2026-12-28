@@ -46,6 +46,13 @@
   --clay-600: #45541f; /* pressed */
   --clay-500: #526430; /* ACCENT — brand, primary action, winner rule */
   --clay-100: #e8ecdf; /* accent wash */
+  /*
+   * The court. Two greens a shade below the masthead, for the mown stripes
+   * a draw is played on. Close enough to read as one surface, far enough
+   * apart that each round is its own stripe. White type clears 7:1 on both.
+   */
+  --court-700: #33421c;
+  --court-800: #293616;
   --hard-600: #1b4668;
   --hard-500: #26618f; /* data, seeds */
   --grass-500: #3f7a4a; /* confirmed, paid — distinct from the brand olive */
@@ -111,6 +118,7 @@
   /* --- Bracket geometry, mirroring DEFAULT_GEOMETRY in the engine ---- */
   --node-width: 240px;
   --node-height: 64px;
+  --node-name-pad: 3px;
   --node-gap: 8px;
   --column-gap: 56px;
 

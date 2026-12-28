@@ -17,8 +17,7 @@
  * slug and rebuilds them. It never touches Copa Otoño, Invierno, or any
  * player row it did not create — players are matched by email and reused.
  *
- * Images come from `scripts/make-demo-images.mjs` and must exist under
- * apps/web/public/demo/ or the covers render as broken.
+ * Images are the site's own photographs in apps/web/public/photos/.
  */
 
 import { and, eq, inArray } from 'drizzle-orm';
@@ -472,8 +471,8 @@ export async function seedDemo(connectionString: string): Promise<void> {
       title: 'Cuadros publicados',
       excerpt: 'Ya están los cuadros de todas las categorías. Revisa tu horario antes de llegar.',
       body: 'Los cuadros de la Copa Aniversario ya están publicados.\n\nCada categoría tiene su propio formato: Open se juega en round robin por el número de inscritos, y el resto en eliminación directa. Revisa el orden de juego el mismo día, porque las canchas se reasignan si un partido se alarga.',
-      cover: '/demo/cover-draws-posted.png',
-      coverAlt: 'Diagrama de un cuadro de eliminación directa',
+      cover: '/photos/court-from-above.jpg',
+      coverAlt: 'Dos jugadores en una cancha vista desde arriba',
       days: -2,
     },
     {
@@ -481,8 +480,8 @@ export async function seedDemo(connectionString: string): Promise<void> {
       title: 'Inscripciones abiertas',
       excerpt: 'Quedan lugares en C y C+. La inscripción se cierra el viernes a mediodía.',
       body: 'Siguen abiertas las inscripciones para la Copa Aniversario.\n\nEscanea el código en el club o pasa a la recepción. El pago se hace en el mostrador; no hace falta registrar una tarjeta.',
-      cover: '/demo/cover-entries-open.png',
-      coverAlt: 'Línea de fondo de una cancha con una pelota',
+      cover: '/photos/racket-and-balls.jpg',
+      coverAlt: 'Una raqueta y tres pelotas sobre la cancha',
       days: -9,
     },
     {
@@ -490,19 +489,19 @@ export async function seedDemo(connectionString: string): Promise<void> {
       title: 'Finales el domingo',
       excerpt: 'Las finales de todas las categorías se juegan el domingo a partir de las 10:00.',
       body: 'Las finales se juegan el domingo.\n\nEmpezamos a las 10:00 en Cancha 1 con C+ dobles, y seguimos con A y B singles. La premiación es al terminar la última final.',
-      cover: '/demo/cover-finals.png',
-      coverAlt: 'Cancha de tenis vista desde arriba',
+      cover: '/photos/rackets.jpg',
+      coverAlt: 'Dos raquetas y una pelota en la esquina de la cancha',
       days: 0,
     },
   ];
 
   const gallery = [
-    ['/demo/gallery-court-1.png', 'Cancha 1 vista desde arriba', 'Cancha 1, sábado por la mañana'],
-    ['/demo/gallery-court-2.png', 'Cancha vista desde arriba', 'Cancha 3 antes del primer partido'],
-    ['/demo/gallery-court-3.png', 'Cancha de superficie dura', 'Cancha 4'],
-    ['/demo/gallery-baseline.png', 'Línea de fondo', 'Detalle de la línea de fondo'],
-    ['/demo/gallery-baseline-2.png', 'Esquina de la cancha', 'Esquina de Cancha 2'],
-    ['/demo/gallery-surface.png', 'Superficie de la cancha con una pelota', 'Pelota en juego'],
+    ['/photos/long-shadows.jpg', 'Sombras largas sobre una cancha verde', 'Sombras de la tarde'],
+    ['/photos/desert-court.jpg', 'Cancha vacía con saguaros al fondo', 'Antes del primer partido'],
+    ['/photos/net.jpg', 'Red de una cancha de superficie dura', 'La red'],
+    ['/photos/net-and-bench.jpg', 'Banca junto a la red', 'La banca'],
+    ['/photos/court-corner.jpg', 'Esquina de la cancha', 'La esquina'],
+    ['/photos/ball-on-line.jpg', 'Pelota sobre la línea', 'Pelota en juego'],
   ] as const;
 
   let galleryCursor = 0;

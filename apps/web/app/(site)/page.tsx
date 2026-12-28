@@ -16,12 +16,16 @@ import {
   type TournamentSummary,
   type UpdateSummary,
 } from '@/lib/queries';
+import { hasOrderOfPlay } from '@/lib/order-of-play';
 import { excerptFrom } from '@/lib/markdown';
 import { SiteNav } from '@/components/site-nav';
 import { LiveDot } from '@/components/category-chip';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { PlaceLine } from '@/components/place-line';
+import { Photo } from '@/components/photo';
 import { Reveal } from '@/components/reveal';
+import { photoAt, photoFor } from '@/lib/photo-choice';
 import { drawPreviews } from '@/lib/queries';
 import { drawLabel, drawSegment, type Discipline, type Division } from '@/lib/divisions';
 import { currentLocale } from '@/lib/i18n/server';
@@ -29,7 +33,9 @@ import { dictionary, intlLocale, type Dictionary } from '@/lib/i18n/dictionaries
 import {
   tournamentCalendarDateFormatter,
   tournamentDateRange,
+  sentenceCase,
   venueArticleDateFormatter,
+  venueDateFormatter,
 } from '@/lib/venue-time';
 import styles from './home.module.css';
 
@@ -71,10 +77,13 @@ function DateTile({ start, locale }: { readonly start: string | null; readonly l
 /** The rows, without a heading of their own. */
 function TournamentRows({
   items,
+  photos,
   dict,
   locale,
 }: {
   readonly items: readonly TournamentSummary[];
+  /** How many rows, from the top, carry a photograph. */
+  readonly photos: number;
   readonly dict: Dictionary;
   readonly locale: string;
 }) {
@@ -90,7 +99,11 @@ function TournamentRows({
               there anyway, but a client-side navigation onto a redirect
               loses its loading screen — see TournamentSummary.firstDrawPath.
             */}
-            <Link href={t.firstDrawPath ?? `/t/${t.slug}`} className={styles.card}>
+            <Link
+              href={t.firstDrawPath ?? `/t/${t.slug}`}
+              className={styles.card}
+              data-photo={i < photos ? 'true' : undefined}
+            >
               <DateTile start={t.startDate} locale={locale} />
               <div className={styles.cardBody}>
                 <span className={styles.cardMeta}>
@@ -108,9 +121,16 @@ function TournamentRows({
                     <span className={styles.statNumber}>{t.entrantCount}</span>
                     <span className={styles.statLabel}>{dict.entrants}</span>
                   </span>
-                  {t.liveCount > 0 && <LiveDot />}
+                  {t.liveCount > 0 && <LiveDot label={dict.live} />}
                 </span>
               </div>
+              {i < photos && (
+                <Photo
+                  name={photoAt(i)}
+                  sizes="(min-width: 640px) 20rem, 100vw"
+                  className={styles.cardPhoto}
+                />
+              )}
             </Link>
             </Reveal>
           </li>
@@ -122,11 +142,13 @@ function TournamentRows({
 function Section({
   title,
   items,
+  photos = 0,
   dict,
   locale,
 }: {
   readonly title: string;
   readonly items: readonly TournamentSummary[];
+  readonly photos?: number;
   readonly dict: Dictionary;
   readonly locale: string;
 }) {
@@ -134,7 +156,7 @@ function Section({
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>{title}</h2>
-      <TournamentRows items={items} dict={dict} locale={locale} />
+      <TournamentRows items={items} photos={photos} dict={dict} locale={locale} />
     </section>
   );
 }
@@ -154,20 +176,36 @@ async function FeatureCard({
   readonly dict: Dictionary;
   readonly locale: string;
 }) {
-  const draws = await drawPreviews(tournament.id);
+  const [draws, hasOrder] = await Promise.all([
+    drawPreviews(tournament.id),
+    hasOrderOfPlay(tournament.id),
+  ]);
 
   return (
     <article className={styles.feature}>
       <div className={styles.featureHead}>
-        <span className={styles.featureMeta}>
-          {dateRange(tournament.startDate, tournament.endDate, locale)}
-        </span>
-        <Link
-          href={tournament.firstDrawPath ?? `/t/${tournament.slug}`}
-          className={styles.featureName}
-        >
-          {tournament.name}
-        </Link>
+        <Photo
+          name="desertCourt"
+          sizes="(min-width: 72rem) 68rem, 100vw"
+          className={styles.featurePhoto}
+          eager
+        />
+        <div className={styles.featurePlate}>
+          <span className={styles.featureMeta}>
+            {dateRange(tournament.startDate, tournament.endDate, locale)}
+          </span>
+          <Link
+            href={tournament.firstDrawPath ?? `/t/${tournament.slug}`}
+            className={styles.featureName}
+          >
+            {tournament.name}
+          </Link>
+          {hasOrder && (
+            <Link href={`/t/${tournament.slug}/order`} className={styles.orderLink}>
+              {dict.orderOfPlay}
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* A summary, not a bracket: a full draw at this size would be
@@ -192,7 +230,7 @@ async function FeatureCard({
                     {d.entrantCount === 1 ? dict.entrant : dict.entrants}
                   </span>
                 </span>
-                {d.liveCount > 0 && <LiveDot />}
+                {d.liveCount > 0 && <LiveDot label={dict.live} />}
               </Link>
             </li>
           ))}
@@ -229,6 +267,9 @@ export default async function Home() {
   return (
     <main className={styles.page}>
       <PageHeader
+        place={
+          <PlaceLine date={sentenceCase(venueDateFormatter(intl).format(new Date()))} dict={dict} />
+        }
         title={dict.tournaments}
         nav={<SiteNav dict={dict} />}
         actions={<LanguageToggle active={locale} />}
@@ -245,8 +286,22 @@ export default async function Home() {
                 <FeatureCard tournament={featured} dict={dict} locale={intl} />
               </section>
             )}
-            <Section title={dict.upcoming} items={restUpcoming} dict={dict} locale={intl} />
-            <Section title={dict.results} items={past} dict={dict} locale={intl} />
+            <Section
+              title={dict.upcoming}
+              items={restUpcoming}
+              photos={restUpcoming.length}
+              dict={dict}
+              locale={intl}
+            />
+            {/* An archive is a list to scan. It only gets a picture when the
+                page would otherwise have none. */}
+            <Section
+              title={dict.results}
+              items={past}
+              photos={featured === undefined && restUpcoming.length === 0 ? 1 : 0}
+              dict={dict}
+              locale={intl}
+            />
           </>
         )}
 
@@ -268,7 +323,13 @@ export default async function Home() {
                 <li key={u.id}>
                   <Reveal delay={i * 60}>
                     <Link href={`/blog/${u.slug}`} className={styles.updateCard}>
-                      {u.coverUrl !== null && (
+                      {u.coverUrl === null ? (
+                        <Photo
+                          name={photoFor(u.id)}
+                          sizes="(min-width: 640px) 34rem, 100vw"
+                          className={styles.updateThumb}
+                        />
+                      ) : (
                         /* eslint-disable-next-line @next/next/no-img-element --
                            Remote URLs pasted by an admin; next/image would
                            need every host in next.config.images. */
