@@ -1,51 +1,60 @@
 /**
- * Round robin view: matches grouped by round.
+ * Round robin view: who is winning, then every match by round.
  *
- * Standings are deliberately NOT computed here. The engine's tiebreaker
- * cascade needs completed results, and until a match has a score the table
- * would be every entrant tied at zero -- which tells a reader nothing and
- * invites the cascade to resolve ties by drawing lots on an empty group.
- * Standings land with SCR (scoring), alongside the tiebreaker trace.
+ * One table per group. It appears with the first result and not before; see
+ * lib/standings-view for why an empty group has no standings.
  */
 
 import type { ReactNode } from 'react';
-import type { DrawMatch, DrawRound } from '@/lib/queries';
-import { MatchNode, type MatchNodeSide } from './match-node';
+import type { DrawRound } from '@/lib/queries';
+import { matchNodeLabels, roundLabel } from '@/lib/draw-text';
+import { fill, type Dictionary, type Locale } from '@/lib/i18n/dictionaries';
+import { outcomeAbbreviation } from '@/lib/match-result';
+import { groupStandings } from '@/lib/standings-view';
+import { MatchNode } from './match-node';
+import { toNodeSides } from './match-node-sides';
+import { StandingsTable } from './standings-table';
 import styles from './round-robin-view.module.css';
-import { matchNodeLabels, sourceText } from '@/lib/draw-text';
-import { fill, type Dictionary } from '@/lib/i18n/dictionaries';
-import { roundLabel } from '@/lib/draw-text';
-
-function toNodeSides(
-  match: DrawMatch,
-  dict: Dictionary,
-): readonly [MatchNodeSide, MatchNodeSide] {
-  const build = (position: 0 | 1): MatchNodeSide => {
-    const side = match.sides.find((s) => s.position === position);
-    const scores = match.sets.map((s) => (position === 0 ? s.side0Games : s.side1Games));
-    return {
-      name: side?.name ?? null,
-      seed: side?.seed ?? null,
-      sourceLabel: sourceText(side?.source ?? null, dict),
-      scores: scores.length > 0 ? scores : undefined,
-      isWinner: match.winnerEntrantId !== null && side?.entrantId === match.winnerEntrantId,
-    };
-  };
-  return [build(0), build(1)];
-}
 
 export function RoundRobinView({
   rounds,
+  groups,
   dict,
+  locale,
+  basePath,
 }: {
   readonly rounds: readonly DrawRound[];
+  /** Named groups, when the field was split. Empty for a single group. */
+  readonly groups: ReadonlyArray<{ readonly id: string; readonly name: string }>;
   readonly dict: Dictionary;
+  readonly locale: Locale;
+  /** This draw's own path, `/t/slug/cat/seg`. Each match opens under it. */
+  readonly basePath: string;
 }): ReactNode {
   if (rounds.length === 0) {
     return <p className={styles.empty}>{dict.notGenerated}</p>;
   }
 
+  const groupIds = [...new Set(rounds.map((r) => r.groupId))];
+
   return (
+    <>
+    {groupIds.map((groupId) => {
+      const standings = groupStandings(rounds.filter((r) => r.groupId === groupId));
+      if (standings === null) return null;
+      /* Only named when there is more than one to tell apart. */
+      const name =
+        groupIds.length > 1 ? groups.find((g) => g.id === groupId)?.name : undefined;
+      return (
+        <StandingsTable
+          key={groupId ?? 'group'}
+          standings={standings}
+          title={name === undefined ? dict.standings : `${dict.standings}, ${name}`}
+          dict={dict}
+          locale={locale}
+        />
+      );
+    })}
     <div className={styles.rounds}>
       {rounds.map((round) => (
         <section key={round.id} className={styles.round}>
@@ -61,9 +70,11 @@ export function RoundRobinView({
             {round.matches.map((m) => (
               <MatchNode
                 key={m.id}
+                href={m.status === 'bye' ? undefined : `${basePath}/m/${m.id}`}
                 sides={toNodeSides(m, dict)}
                 labels={matchNodeLabels(dict)}
                 status={m.status as 'pending' | 'bye' | 'live' | 'complete'}
+                outcomeLabel={outcomeAbbreviation(m.outcome)}
                 setColumns={3}
               />
             ))}
@@ -71,5 +82,6 @@ export function RoundRobinView({
         </section>
       ))}
     </div>
+    </>
   );
 }

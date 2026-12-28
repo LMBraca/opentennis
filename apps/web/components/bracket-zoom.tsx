@@ -70,6 +70,12 @@ export function BracketZoom({
     canvas.style.transformOrigin = 'top left';
     canvas.style.width = `${width * zoom}px`;
     canvas.style.height = `${height * zoom}px`;
+    // The round names and the mown stripes live outside the canvas, so they
+    // are told the zoom rather than scaled by it. Without this a 50% bracket
+    // sat under full-width headings that named the wrong columns.
+    canvas
+      .closest<HTMLElement>('[data-bracket-scroll]')
+      ?.style.setProperty('--bracket-zoom', String(zoom));
   }, [zoom, width, height, scope]);
 
   if (firstRoundMatches < MIN_MATCHES) return null;

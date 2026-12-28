@@ -76,11 +76,13 @@
 
 .liveWrap {
   display: inline-flex;
-  align-items: center;
+  /* The label sets the baseline, so it lines up beside other text. */
+  align-items: baseline;
   gap: var(--space-1);
 }
 
 .liveDot {
+  align-self: center;
   width: 4px;
   height: 4px;
   border-radius: var(--radius-pill);

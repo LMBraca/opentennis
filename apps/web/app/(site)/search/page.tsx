@@ -17,6 +17,7 @@ import { currentLocale } from '@/lib/i18n/server';
 import { dictionary } from '@/lib/i18n/dictionaries';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { Photo } from '@/components/photo';
 import styles from './search.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,15 @@ export default async function SearchPage({
 
         {query !== '' && hits.length === 0 && (
           <p className={styles.empty}>{dict.searchNoResults}</p>
+        )}
+
+        {query === '' && (
+          <Photo
+            name="netAndBench"
+            sizes="(min-width: 72rem) 68rem, 100vw"
+            className={styles.photo}
+            eager
+          />
         )}
 
         {hits.length > 0 && (

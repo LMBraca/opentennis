@@ -1,0 +1,126 @@
+.path {
+  --spine: 8.5rem;
+  min-width: 0;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-data);
+  background: var(--paper-0);
+  font-family: var(--font-text);
+}
+
+.title {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--line-200);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-weight: 600;
+  font-size: var(--type-title-m);
+  line-height: var(--type-title-m-lh);
+  color: var(--ink-900);
+}
+
+/* Heads and rounds share one set of columns, so a name sits over its run. */
+.heads,
+.round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding-inline: var(--space-4);
+}
+
+.heads { padding-block: var(--space-4) var(--space-2); }
+.head {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  font-weight: 600;
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+}
+.head:first-child { grid-column: 1; text-align: right; }
+.head:last-child { grid-column: 3; }
+
+.rounds { margin: 0; padding: 0; list-style: none; }
+
+.round { position: relative; align-items: center; min-height: 4.5rem; padding-block: var(--space-3); }
+
+/* The spine. Each round draws its own stretch and the label sits on top. */
+.round::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--line-200);
+}
+.round:first-child::before { top: 50%; }
+.round:last-child::before { bottom: 50%; }
+
+.round[data-current] { background: var(--clay-100); }
+
+.name {
+  position: relative;
+  grid-area: 1 / 2;
+  padding-block: var(--space-1);
+  background: var(--paper-0);
+  text-align: center;
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+}
+.round[data-current] .name { background: var(--clay-100); }
+.label { display: block; font-weight: 500; color: var(--ink-700); }
+.here { display: block; color: var(--ink-500); }
+
+/* Results face inwards: the mark is always the thing next to the spine. */
+.cell {
+  grid-row: 1;
+  display: grid;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+.cell:nth-child(2) {
+  grid-column: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: right;
+}
+.cell:nth-child(3) {
+  grid-column: 3;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.cell > [role='img'] { grid-row: 1; }
+.cell:nth-child(2) > [role='img'] { grid-column: 2; }
+.cell:nth-child(3) > [role='img'] { grid-column: 1; }
+.opponent,
+.score,
+.quiet { grid-column: 1; }
+.cell:nth-child(3) > .opponent,
+.cell:nth-child(3) > .score,
+.cell:nth-child(3) > .quiet { grid-column: 2; }
+
+.opponent {
+  grid-row: 1;
+  padding-block: 3px;
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+  font-weight: 500;
+  color: var(--ink-900);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.opponent:hover { color: var(--clay-500); text-decoration: underline; text-underline-offset: 3px; }
+.opponent:focus-visible { outline: 2px solid var(--clay-500); outline-offset: 2px; }
+
+.score {
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-500);
+}
+.set { white-space: nowrap; }
+.quiet { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--ink-500); }
+
+@media (max-width: 559px) {
+  .path { --spine: 5.5rem; }
+  .title { padding-inline: var(--space-4); }
+  .heads,
+  .round { column-gap: var(--space-2); padding-inline: var(--space-3); }
+}

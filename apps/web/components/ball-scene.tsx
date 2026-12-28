@@ -35,11 +35,16 @@ import styles from './ball-scene.module.css';
 
 const BALL_COUNT = 3;
 
-/** Cluster layout, echoing the three balls in the Open Tennis mark. */
+/**
+ * Cluster layout, echoing the three balls in the Open Tennis mark.
+ *
+ * Centred on the origin top to bottom. It used to sit 0.215 high, which put
+ * the top ball's crown past the edge of the canvas and sliced it flat.
+ */
 const BASES: readonly (readonly [number, number, number])[] = [
-  [0, 1.15, 0],
-  [-1.25, -0.72, 0.3],
-  [1.25, -0.72, -0.3],
+  [0, 0.935, 0],
+  [-1.25, -0.935, 0.3],
+  [1.25, -0.935, -0.3],
 ];
 const SPINS: readonly number[] = [0.30, -0.24, 0.26];
 
@@ -331,7 +336,11 @@ export function BallScene(): React.ReactElement | null {
       // it keys off the VIEWPORT, not the host box: the host is full-bleed on
       // phones and a half-width column on desktop, so its own width crosses
       // 900 in the opposite direction and would invert the framing.
-      const cameraZ = (): number => (window.innerWidth < 900 ? 12 : 7.4);
+      //
+      // 8.2 is as close as the wide camera can come. The cluster reaches 2.01
+      // either side of centre once the bob is counted, the pointer can tilt a
+      // ball nearer than that, and this framing shows 2.35.
+      const cameraZ = (): number => (window.innerWidth < 900 ? 12 : 8.2);
 
       /*
        * Plain arrays, NOT Float32Array. ogl decides whether a uniform is an

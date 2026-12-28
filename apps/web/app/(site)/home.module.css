@@ -5,8 +5,9 @@
  * content crammed into the left third. Three fixes, all of them about
  * restraint rather than decoration:
  *
- *   1. CONSTRAINED MEASURE. A card stops at 58rem. Line length is a design
- *      decision; "as wide as the window" is the absence of one.
+ *   1. NO EMPTY THIRD. Cards run the width of the column, and what the text
+ *      does not need goes to a photograph. They used to stop at 58rem, which
+ *      left a blank strip beside every one of them.
  *   2. NUMERALS AS THE HERO. The design system says scores and counts carry
  *      the display face at display size. They were rendered as body text.
  *   3. A DARK BAND. "Night session" was only ever a theme variant. Used as a
@@ -58,8 +59,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* Measure, not window width. */
-  max-width: 58rem;
 }
 
 /* --- Card ------------------------------------------------------------- */
@@ -79,6 +78,15 @@
   transition:
     border-color var(--dur-micro) var(--ease-out-court),
     transform var(--dur-micro) var(--ease-out-court);
+}
+
+/* On a phone the photograph is the lid of the card; beside it otherwise. */
+.card[data-photo] { row-gap: 0; }
+.cardPhoto { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 21 / 9; border-radius: 0; }
+
+@media (min-width: 640px) {
+  .card[data-photo] { grid-template-columns: auto minmax(0, 1fr) minmax(0, 20rem); }
+  .cardPhoto { grid-column: 3; aspect-ratio: auto; min-height: 9rem; }
 }
 
 .card:hover {
@@ -196,17 +204,35 @@
   border: 1px solid var(--line-200);
   border-radius: var(--radius-data);
   background: var(--paper-0);
-  padding: var(--space-6);
-  max-width: 58rem;
+  overflow: hidden;
 }
 
-.featureHead { display: flex; flex-direction: column; gap: var(--space-1); }
+/*
+ * The name is on a plate of its own and not on the picture. White type over a
+ * photograph is only as readable as the photograph is dark, and this one is
+ * meant to be swapped. The plate also lets the picture keep its colour.
+ */
+.featurePhoto { aspect-ratio: 16 / 10; border-radius: 0; }
+
+.featurePlate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-6);
+  background: var(--court-700);
+  color: var(--paper-0);
+}
+
+@media (min-width: 640px) {
+  .featureHead { position: relative; display: flex; align-items: flex-end; min-height: 28rem; }
+  .featurePhoto { position: absolute; inset: 0; aspect-ratio: auto; }
+  .featurePlate { position: relative; max-width: min(48rem, 80%); padding: var(--space-6) var(--space-8); }
+}
 
 .featureMeta {
   font-size: var(--type-body-sm);
   line-height: var(--type-body-sm-lh);
   font-weight: 500;
-  color: var(--ink-500);
 }
 
 .featureName {
@@ -216,20 +242,47 @@
   font-size: var(--type-display-m);
   line-height: var(--type-display-m-lh);
   letter-spacing: -0.02em;
-  color: var(--ink-900);
+  text-wrap: balance;
+  color: inherit;
   text-decoration: none;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
-.featureName:hover { color: var(--clay-500); }
-.featureName:focus-visible { outline: 2px solid var(--clay-500); outline-offset: 2px; }
+.featureName:hover { text-decoration: underline; }
+.featureName:focus-visible { outline: 2px solid var(--paper-0); outline-offset: 2px; }
 
 @media (min-width: 640px) {
   .featureName { font-size: var(--type-display-l); line-height: var(--type-display-l-lh); }
 }
 
+/* Underlined, because it sits by itself under a headline and nothing else
+   about it would say it can be pressed. */
+.orderLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-aa);
+  margin-top: var(--space-1);
+  font-family: var(--font-text);
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.orderLink:hover { text-decoration-thickness: 2px; }
+.orderLink:focus-visible { outline: 2px solid var(--paper-0); outline-offset: 2px; }
+
+@media print {
+  .featureHead { min-height: 0; }
+  .featurePlate { background: none; color: #000; }
+}
+
 .drawList {
   list-style: none;
-  padding: 0;
-  margin-top: var(--space-6);
+  padding: var(--space-6);
   display: grid;
   gap: var(--space-2);
   grid-template-columns: 1fr;
@@ -284,7 +337,6 @@
 .updateList {
   list-style: none;
   padding: 0;
-  max-width: 58rem;
   display: grid;
   gap: var(--space-3);
   grid-template-columns: 1fr;
@@ -315,6 +367,7 @@
 /* Fixed ratio: the grid must not reflow as covers load. */
 .updateThumb {
   display: block;
+  border-radius: 0;
   background: var(--clay-100);
   width: 100%;
   aspect-ratio: 16 / 9;

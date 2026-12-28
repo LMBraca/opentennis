@@ -1,0 +1,110 @@
+.standings {
+  margin-bottom: var(--space-12);
+  font-family: var(--font-text);
+}
+
+.title {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-weight: 600;
+  font-size: var(--type-title-l);
+  line-height: var(--type-title-l-lh);
+  letter-spacing: -0.01em;
+  color: var(--ink-900);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper-0);
+  border: 1px solid var(--line-200);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  text-align: right;
+  font-weight: 400;
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  color: var(--ink-700);
+}
+.table tbody tr:last-child > * { border-bottom: 0; }
+
+.table thead th {
+  padding-block: var(--space-2);
+  border-bottom-color: var(--line-200);
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-sm-lh);
+  font-weight: 500;
+  color: var(--ink-500);
+}
+.table abbr { text-decoration: none; }
+
+.table .position { width: 3.5rem; padding-left: var(--space-4); text-align: left; }
+.table .name { text-align: left; }
+.table .number { width: 3rem; }
+.table .sets,
+.table .points { width: 4rem; }
+.table .history { width: 1%; padding-left: var(--space-8); padding-right: var(--space-4); text-align: left; white-space: nowrap; }
+
+/* Position and points are what the table is read for, so they get the
+   scoreboard face and the rest stays quiet. */
+.table td.position,
+.table td.points {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 85;
+  font-weight: 700;
+  font-size: var(--type-title-m);
+  color: var(--ink-900);
+}
+.table tbody .name { font-weight: 500; color: var(--ink-900); overflow-wrap: anywhere; }
+
+.seed {
+  margin-left: 3px;
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--hard-500);
+}
+
+.marks { display: inline-flex; gap: var(--space-1); }
+
+.notes {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-body-sm);
+  line-height: var(--type-body-lh);
+  color: var(--ink-500);
+}
+
+/*
+ * A phone keeps every number and gives the results a line of their own under
+ * the name. Six columns beside five discs would leave a surname four letters
+ * wide.
+ */
+@media (max-width: 719px) {
+  .table,
+  .table thead,
+  .table tbody { display: block; }
+  .table tr {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) repeat(3, 1.75rem) 2.25rem;
+    align-items: baseline;
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--line-100);
+  }
+  .table thead tr { padding-block: var(--space-2); border-bottom-color: var(--line-200); }
+  .table tbody tr:last-child { border-bottom: 0; }
+  .table th,
+  .table td { width: auto; padding: 0; border: 0; }
+  .table .position,
+  .table .number,
+  .table .points { width: auto; padding: 0; }
+  .table .sets,
+  .table thead .history { display: none; }
+  .table tbody .history { grid-column: 2 / -1; width: auto; padding: var(--space-2) 0 0; }
+}

@@ -12,10 +12,13 @@
  */
 
 import 'server-only';
+import { cache } from 'react';
 import { and, asc, desc, eq, inArray, ne, or } from 'drizzle-orm';
 import { schema } from '@opentennis/db';
 import { db, orgId } from './db';
-import { fold, isDevelopmentFixturePlayer } from './player-name';
+import type { DrawSource } from './draw-text';
+import { fold, fullPlayerName, isDevelopmentFixturePlayer } from './player-name';
+import { sourceFor } from './queries';
 import { reconcileScheduleDisplay, type ScheduleDisplayMatch, type ScheduleDisplaySide } from './schedule-display';
 
 /** Draft tournaments are invisible to everyone but their organizer. */
@@ -36,7 +39,15 @@ export interface MatchSideView {
    * deliberately not parseable back into people: "Alvarez / Chen" splits
    * wrong the moment somebody has a space in their surname.
    */
-  readonly players: ReadonlyArray<{ readonly id: string; readonly lastName: string }>;
+  readonly players: ReadonlyArray<EntrantPerson>;
+  /** What an undecided side is waiting on. Render it with `sourceText`. */
+  readonly source: DrawSource | null;
+}
+
+export interface EntrantPerson {
+  readonly id: string;
+  readonly lastName: string;
+  readonly fullName: string;
 }
 
 export interface MatchDetail {
@@ -47,8 +58,17 @@ export interface MatchDetail {
   readonly courtName: string | null;
   readonly roundName: string;
   readonly roundIndex: number;
+  /** 'roundRobin', 'singleElimination' or 'consolation'. */
+  readonly stageKind: string;
+  /**
+   * Which bracket this is, before which round. A consolation draw numbers its
+   * rounds from zero again, so `roundIndex` alone files its first round
+   * alongside the main draw's.
+   */
+  readonly stageOrder: number;
   readonly tournamentName: string;
   readonly tournamentSlug: string;
+  readonly tournamentStatus: string;
   readonly categoryCode: string;
   readonly categorySlug: string;
   readonly discipline: string;
@@ -73,14 +93,15 @@ export interface MatchDetail {
  */
 async function playersByEntrant(
   entrantIds: readonly string[],
-): Promise<Map<string, Array<{ id: string; lastName: string }>>> {
-  const out = new Map<string, Array<{ id: string; lastName: string }>>();
+): Promise<Map<string, EntrantPerson[]>> {
+  const out = new Map<string, EntrantPerson[]>();
   if (entrantIds.length === 0) return out;
 
   const rows = await db()
     .select({
       entrantId: schema.entrantPlayers.entrantId,
       playerId: schema.players.id,
+      firstName: schema.players.firstName,
       lastName: schema.players.lastName,
     })
     .from(schema.entrantPlayers)
@@ -90,7 +111,11 @@ async function playersByEntrant(
 
   for (const row of rows) {
     const list = out.get(row.entrantId) ?? [];
-    list.push({ id: row.playerId, lastName: row.lastName });
+    list.push({
+      id: row.playerId,
+      lastName: row.lastName,
+      fullName: fullPlayerName(row.firstName, row.lastName),
+    });
     out.set(row.entrantId, list);
   }
   return out;
@@ -112,8 +137,11 @@ async function hydrate(
     courtName: string | null;
     roundName: string | null;
     roundIndex: number | null;
+    stageKind: string | null;
+    stageOrder: number | null;
     tournamentName: string;
     tournamentSlug: string;
+    tournamentStatus: string;
     categoryCode: string;
     categorySlug: string;
     discipline: string;
@@ -130,6 +158,8 @@ async function hydrate(
       id: schema.matches.id,
       eventId: schema.matches.eventId,
       groupId: schema.rounds.groupId,
+      roundName: schema.rounds.name,
+      slotIndex: schema.matches.slotIndex,
       status: schema.matches.status,
       winnerEntrantId: schema.matches.winnerEntrantId,
       scheduledAt: schema.matches.scheduledAt,
@@ -151,9 +181,12 @@ async function hydrate(
       sourceKind: schema.matchSides.sourceKind,
       sourceMatchId: schema.matchSides.sourceMatchId,
       sourceGroupId: schema.matchSides.sourceGroupId,
+      sourceRank: schema.matchSides.sourceRank,
+      sourceGroupName: schema.groups.name,
       seed: schema.entrants.seed,
     })
     .from(schema.matchSides)
+    .leftJoin(schema.groups, eq(schema.groups.id, schema.matchSides.sourceGroupId))
     .leftJoin(schema.entrants, eq(schema.entrants.id, schema.matchSides.entrantId))
     .where(inArray(schema.matchSides.matchId, matchIds))
     .orderBy(asc(schema.matchSides.position));
@@ -195,6 +228,18 @@ async function hydrate(
     presentedSides.map((s) => s.entrantId).filter((id): id is string => id !== null),
   );
 
+  const roundNameBy = new Map(
+    allMatchRows.flatMap((m) => (m.roundName === null ? [] : [[m.id, m.roundName] as const])),
+  );
+  const slotBy = new Map(allMatchRows.map((m) => [m.id, m.slotIndex]));
+  const groupNameBy = new Map(
+    sideRows.flatMap((s) =>
+      s.sourceGroupId === null || s.sourceGroupName === null
+        ? []
+        : [[s.sourceGroupId, s.sourceGroupName] as const],
+    ),
+  );
+
   const sidesBy = new Map<string, MatchSideView[]>();
   for (const side of presentedSides) {
     const winnerId =
@@ -208,6 +253,15 @@ async function hydrate(
       isWinner: winnerId !== null && side.entrantId === winnerId,
       isBye: side.sourceKind === 'bye',
       players: side.entrantId === null ? [] : (people.get(side.entrantId) ?? []),
+      source: sourceFor(
+        side.sourceKind,
+        side.sourceMatchId,
+        side.sourceRank,
+        roundNameBy,
+        slotBy,
+        groupNameBy,
+        side.sourceGroupId,
+      ),
     });
     sidesBy.set(side.matchId, list);
   }
@@ -233,8 +287,11 @@ async function hydrate(
     courtName: r.courtName,
     roundName: r.roundName ?? '',
     roundIndex: r.roundIndex ?? 0,
+    stageKind: r.stageKind ?? '',
+    stageOrder: r.stageOrder ?? 0,
     tournamentName: r.tournamentName,
     tournamentSlug: r.tournamentSlug,
+    tournamentStatus: r.tournamentStatus,
     categoryCode: r.categoryCode,
     categorySlug: r.categorySlug,
     discipline: r.discipline,
@@ -256,8 +313,11 @@ const MATCH_COLUMNS = {
   courtName: schema.courts.name,
   roundName: schema.rounds.name,
   roundIndex: schema.rounds.roundIndex,
+  stageKind: schema.stages.kind,
+  stageOrder: schema.stages.sortOrder,
   tournamentName: schema.tournaments.name,
   tournamentSlug: schema.tournaments.slug,
+  tournamentStatus: schema.tournaments.status,
   categoryCode: schema.categories.code,
   categorySlug: schema.categories.slug,
   discipline: schema.events.discipline,
@@ -272,12 +332,30 @@ function matchQuery() {
     .innerJoin(schema.tournaments, eq(schema.tournaments.id, schema.matches.tournamentId))
     .innerJoin(schema.categories, eq(schema.categories.id, schema.events.categoryId))
     .leftJoin(schema.rounds, eq(schema.rounds.id, schema.matches.roundId))
+    .leftJoin(schema.stages, eq(schema.stages.id, schema.rounds.stageId))
     .leftJoin(schema.courts, eq(schema.courts.id, schema.matches.courtId));
 }
 
-/** PUB-6. One match, or null if it is not public. */
-export async function loadMatch(matchId: string): Promise<MatchDetail | null> {
-  const rows = await matchQuery()
+export interface MatchPageData {
+  readonly match: MatchDetail;
+  /** Every match in this draw that either side has played or will play. */
+  readonly related: readonly MatchDetail[];
+}
+
+/**
+ * PUB-6. One match and how both sides got to it, or null if it is not public.
+ *
+ * One read of the draw rather than one per side: `hydrate` already has to
+ * look at the whole event to know who is where, so asking it for every match
+ * costs the same as asking for one.
+ *
+ * `cache` because the page and its metadata both need it, in one request.
+ */
+export const loadMatchPage = cache(async (matchId: string): Promise<MatchPageData | null> => {
+  const [found] = await db()
+    .select({ eventId: schema.matches.eventId })
+    .from(schema.matches)
+    .innerJoin(schema.tournaments, eq(schema.tournaments.id, schema.matches.tournamentId))
     .where(
       and(
         eq(schema.matches.organizationId, orgId()),
@@ -286,10 +364,20 @@ export async function loadMatch(matchId: string): Promise<MatchDetail | null> {
       ),
     )
     .limit(1);
+  if (found === undefined) return null;
 
-  const [detail] = await hydrate(rows);
-  return detail ?? null;
-}
+  const all = await hydrate(await matchQuery().where(eq(schema.matches.eventId, found.eventId)));
+  const match = all.find((m) => m.id === matchId);
+  if (match === undefined) return null;
+
+  const entrants = new Set(match.sides.map((s) => s.entrantId).filter((id) => id !== null));
+  return {
+    match,
+    related: all.filter((m) =>
+      m.sides.some((s) => s.entrantId !== null && entrants.has(s.entrantId)),
+    ),
+  };
+});
 
 export interface PlayerProfile {
   readonly id: string;

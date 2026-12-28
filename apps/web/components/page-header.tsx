@@ -34,6 +34,7 @@ export interface Fact {
 
 export async function PageHeader({
   variant = 'page',
+  place,
   back,
   title,
   lead,
@@ -44,6 +45,8 @@ export async function PageHeader({
 }: {
   /** `page` is a public destination; `tool` is an admin workspace. */
   readonly variant?: 'page' | 'tool';
+  /** Where and when, above everything else. A `PlaceLine`. */
+  readonly place?: ReactNode;
   readonly back?: { readonly href: string; readonly label: string } | undefined;
   readonly title: string;
   readonly lead?: string | undefined;
@@ -93,6 +96,8 @@ export async function PageHeader({
             actions
           )}
         </BrandHeader>
+
+        {place}
 
         {back !== undefined && (
           <Link href={back.href} className={styles.back}>

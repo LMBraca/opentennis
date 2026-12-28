@@ -22,7 +22,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { schema } from '@opentennis/db';
 import { db, orgId } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
@@ -31,7 +31,7 @@ import { outcomeAbbreviation } from '@/lib/match-result';
 import { currentLocale } from '@/lib/i18n/server';
 import { dictionary, fill } from '@/lib/i18n/dictionaries';
 import { venueDateFormatter, venueTimeFormatter } from '@/lib/venue-time';
-import { reconcileScheduleDisplay } from '@/lib/schedule-display';
+import { loadOrderOfPlay } from '@/lib/order-of-play';
 import { PageHeader, PageBody } from '@/components/page-header';
 import adminStyles from '../../admin.module.css';
 import styles from './order.module.css';
@@ -96,107 +96,7 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
   const locale = await currentLocale();
   const dict = dictionary(locale);
 
-  const rows = await db()
-    .select({
-      id: schema.matches.id,
-      eventId: schema.matches.eventId,
-      scheduledAt: schema.matches.scheduledAt,
-      status: schema.matches.status,
-      outcome: schema.matches.outcome,
-      winnerEntrantId: schema.matches.winnerEntrantId,
-      completedAt: schema.matches.completedAt,
-      courtName: schema.courts.name,
-      roundName: schema.rounds.name,
-      groupId: schema.rounds.groupId,
-      categoryCode: schema.categories.code,
-      discipline: schema.events.discipline,
-      division: schema.events.division,
-    })
-    .from(schema.matches)
-    .innerJoin(schema.events, eq(schema.events.id, schema.matches.eventId))
-    .innerJoin(schema.categories, eq(schema.categories.id, schema.events.categoryId))
-    .leftJoin(schema.rounds, eq(schema.rounds.id, schema.matches.roundId))
-    .leftJoin(schema.courts, eq(schema.courts.id, schema.matches.courtId))
-    .where(eq(schema.matches.tournamentId, tournament.id))
-    .orderBy(asc(schema.matches.scheduledAt));
-
-  /*
-   * How much of the tournament is NOT on this sheet. Printing a partial
-   * order of play without saying so is how a player misses a match.
-   *
-   * Byes are excluded: nobody turns up for one, so it needs no time and
-   * counting it would make a complete schedule look incomplete.
-   */
-  const sides = await db()
-    .select({
-      id: schema.matchSides.id,
-      matchId: schema.matchSides.matchId,
-      position: schema.matchSides.position,
-      entrantId: schema.matchSides.entrantId,
-      sourceKind: schema.matchSides.sourceKind,
-      sourceMatchId: schema.matchSides.sourceMatchId,
-      sourceGroupId: schema.matchSides.sourceGroupId,
-    })
-    .from(schema.matchSides)
-    .innerJoin(schema.matches, eq(schema.matches.id, schema.matchSides.matchId))
-    .where(eq(schema.matches.tournamentId, tournament.id))
-    .orderBy(asc(schema.matchSides.position));
-
-  const presentation = reconcileScheduleDisplay(
-    rows,
-    sides,
-    new Map(
-      rows.map((row) => [
-        row.eventId,
-        { matchMinutes: tournament.matchMinutes, minRestMinutes: tournament.minRestMinutes },
-      ]),
-    ),
-  );
-  const presentedRows = rows.map((row) => ({
-    ...row,
-    ...presentation.matches.get(row.id),
-  }));
-  const presentedSides = sides.map((side) => ({
-    ...side,
-    entrantId: presentation.sides.find((candidate) => candidate.id === side.id)?.entrantId ?? null,
-  }));
-  const noCourtMatches = new Set(
-    presentedSides.filter((side) => side.sourceKind === 'bye').map((side) => side.matchId),
-  );
-  const listedRows = presentedRows.filter(
-    (row) => row.scheduledAt !== null && !noCourtMatches.has(row.id) && row.status !== 'bye',
-  );
-  const unscheduledCount = presentedRows.filter(
-    (row) =>
-      row.scheduledAt === null &&
-      !noCourtMatches.has(row.id) &&
-      row.status !== 'bye',
-  ).length;
-
-  const playerRows = await db()
-    .select({
-      entrantId: schema.entrantPlayers.entrantId,
-      lastName: schema.players.lastName,
-    })
-    .from(schema.entrantPlayers)
-    .innerJoin(schema.players, eq(schema.players.id, schema.entrantPlayers.playerId))
-    .innerJoin(schema.entrants, eq(schema.entrants.id, schema.entrantPlayers.entrantId))
-    .innerJoin(schema.events, eq(schema.events.id, schema.entrants.eventId))
-    .where(eq(schema.events.tournamentId, tournament.id))
-    .orderBy(asc(schema.entrantPlayers.position));
-
-  const nameBy = new Map<string, string>();
-  for (const r of playerRows) {
-    const existing = nameBy.get(r.entrantId);
-    nameBy.set(r.entrantId, existing === undefined ? r.lastName : `${existing} / ${r.lastName}`);
-  }
-
-  const sidesBy = new Map<string, Array<{ position: number; entrantId: string | null }>>();
-  for (const s of presentedSides) {
-    const list = sidesBy.get(s.matchId) ?? [];
-    list.push({ position: s.position, entrantId: s.entrantId });
-    sidesBy.set(s.matchId, list);
-  }
+  const { matches, unscheduledCount } = await loadOrderOfPlay(tournament);
 
   /*
    * The venue's zone, which is now safe to use: `scheduleMatches` converts
@@ -221,16 +121,11 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
   }
 
   const days = new Map<string, Line[]>();
-  for (const row of listedRows) {
-    if (row.scheduledAt === null) continue;
-    const when = new Date(row.scheduledAt);
+  for (const row of matches) {
+    const when = row.scheduledAt;
     const dayKey = dayFormatter.format(when);
-    const mySides = sidesBy.get(row.id) ?? [];
-    const nameFor = (position: 0 | 1): string => {
-      const side = mySides.find((s) => s.position === position);
-      if (side?.entrantId == null) return '—';
-      return nameBy.get(side.entrantId) ?? '—';
-    };
+    const nameFor = (position: 0 | 1): string =>
+      row.sides.find((s) => s.position === position)?.shortName ?? '—';
 
     const line: Line = {
       id: row.id,
@@ -246,7 +141,7 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
       // Translated: this sheet goes on the clubhouse wall and is read by
       // players, not by the organizer. Everything else on it — the day,
       // the column headings, "Resultados" — was already in their language.
-      round: row.roundName === null ? '' : roundLabel(row.roundName, dict),
+      round: roundLabel(row.roundName, dict),
       a: nameFor(0),
       b: nameFor(1),
       note:
@@ -323,7 +218,7 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
         back={{ href: `/admin/${slug}`, label: tournament.name }}
         title={dict.orderOfPlay}
         lead={
-          listedRows.length === 0
+          matches.length === 0
             ? dict.orderOfPlayEmptyLead
             : dict.orderOfPlayLead
         }
@@ -334,7 +229,7 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
              * six rows of C+ is the kind of number that makes an organizer
              * distrust the page.
              */
-            value: drawFilter === null ? listedRows.length : visibleCount,
+            value: drawFilter === null ? matches.length : visibleCount,
             /*
              * OT-8. These are the matches WITH A TIME on this sheet, not
              * every match in the tournament — a match fed by a bye is
@@ -351,7 +246,7 @@ export default async function OrderOfPlayPage({ params, searchParams }: Params) 
       />
 
       <PageBody>
-        {listedRows.length === 0 ? (
+        {matches.length === 0 ? (
           <p className={styles.empty}>{dict.nothingScheduled}</p>
         ) : (
           <>

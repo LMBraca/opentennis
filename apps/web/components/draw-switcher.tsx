@@ -46,12 +46,16 @@ export function DrawSwitcher({
   draws,
   activeCategorySlug,
   activeDiscipline,
+  order,
   labels = DEFAULT_LABELS,
 }: {
   readonly tournamentSlug: string;
   readonly draws: readonly DrawLink[];
-  readonly activeCategorySlug: string;
-  readonly activeDiscipline: string;
+  /** Null on a page that is not a draw. */
+  readonly activeCategorySlug: string | null;
+  readonly activeDiscipline: string | null;
+  /** The order of play, ahead of the draws. Left out until there is one. */
+  readonly order?: { readonly label: string; readonly active: boolean } | undefined;
   readonly labels?: SwitcherLabels;
 }): ReactNode {
   // Ladder order, never alphabetical: A, B, C, C+, D, Open reads as broken.
@@ -63,8 +67,20 @@ export function DrawSwitcher({
   );
 
   return (
-    <nav className={styles.bar} aria-label="Other draws">
-      <span className={styles.label}>{labels.draws}</span>
+    <nav className={styles.bar} aria-label={labels.draws}>
+      {order !== undefined && (
+        <Link
+          href={`/t/${tournamentSlug}/order`}
+          className={`${styles.chip} ${styles.order}`}
+          data-active={order.active}
+          aria-current={order.active ? 'page' : undefined}
+        >
+          <span className={styles.code}>{order.label}</span>
+        </Link>
+      )}
+      <span className={styles.label} data-beside-order={order !== undefined ? 'true' : undefined}>
+        {labels.draws}
+      </span>
       <div className={styles.scroller}>
         {ordered.map((d) => {
           const seg = segment(d.division, d.discipline);

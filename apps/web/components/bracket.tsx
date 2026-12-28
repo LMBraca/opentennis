@@ -19,13 +19,13 @@
  */
 
 import type { ReactNode } from 'react';
-import { DEFAULT_GEOMETRY } from '@opentennis/engine';
 import type { DrawMatch, DrawRound } from '@/lib/queries';
-import { bracketLayout, mainRounds, thirdPlaceRound } from '@/lib/bracket-layout';
-import { matchNodeLabels, roundLabel, sourceText } from '@/lib/draw-text';
+import { bracketLayout, geometryFor, mainRounds, thirdPlaceRound } from '@/lib/bracket-layout';
+import { matchNodeLabels, roundLabel } from '@/lib/draw-text';
 import { fill, type Dictionary } from '@/lib/i18n/dictionaries';
 import { outcomeAbbreviation } from '@/lib/match-result';
-import { MatchNode, type MatchNodeSide } from './match-node';
+import { MatchNode } from './match-node';
+import { toNodeSides } from './match-node-sides';
 import { BracketKeys } from './bracket-keys';
 import { BracketZoom } from './bracket-zoom';
 import styles from './bracket.module.css';
@@ -38,6 +38,8 @@ export interface BracketProps {
    * silently ship English round names to the people the site is for.
    */
   readonly dict: Dictionary;
+  /** This draw's own path, `/t/slug/cat/seg`. Each match opens under it. */
+  readonly basePath: string;
   /** Columns of score to reserve, so every node in the bracket aligns. */
   readonly setColumns?: number;
   /** PUB-3b control labels. Strings only — functions cannot cross to a client. */
@@ -47,34 +49,16 @@ export interface BracketProps {
   };
 }
 
-/** Winner-aware sides for the match node. */
-function toNodeSides(
-  match: DrawMatch,
-  dict: Dictionary,
-): readonly [MatchNodeSide, MatchNodeSide] {
-  const build = (position: 0 | 1): MatchNodeSide => {
-    const side = match.sides.find((s) => s.position === position);
-    const scores = match.sets.map((s) => (position === 0 ? s.side0Games : s.side1Games));
-    const tiebreaks = match.sets.map((s) =>
-      position === 0 ? s.side0TiebreakPoints : s.side1TiebreakPoints,
-    );
-    return {
-      name: side?.name ?? null,
-      seed: side?.seed ?? null,
-      sourceLabel: sourceText(side?.source ?? null, dict),
-      scores: scores.length > 0 ? scores : undefined,
-      tiebreaks: tiebreaks.length > 0 ? tiebreaks : undefined,
-      isWinner:
-        match.winnerEntrantId !== null && side?.entrantId === match.winnerEntrantId,
-    };
-  };
-  return [build(0), build(1)];
-}
-
+/*
+ * Mown stripes painted behind the draw. More than any screen shows, because
+ * the field clips them: at 50% zoom a stripe is 148px, so 24 cover 3500px.
+ */
+const STRIPES = Array.from({ length: 24 }, (_, i) => i);
 
 export function Bracket({
   rounds,
   dict,
+  basePath,
   setColumns = 3,
   zoomLabels = { zoomIn: dict.zoomIn, zoomOut: dict.zoomOut },
 }: BracketProps): ReactNode {
@@ -86,8 +70,10 @@ export function Bracket({
   }
 
   const nodeLabels = matchNodeLabels(dict);
+  const hrefFor = (match: DrawMatch): string | undefined =>
+    match.status === 'bye' ? undefined : `${basePath}/m/${match.id}`;
 
-  const layout = bracketLayout(main);
+  const layout = bracketLayout(main, geometryFor(main));
 
   /*
    * A page can hold more than one bracket — a draw with a consolation shows
@@ -130,23 +116,28 @@ export function Bracket({
             rather than by ref, because it is a client component and this
             tree is server-rendered. The value scopes the lookup to this
             bracket; see `scope` above. */}
-        <div className={styles.canvasScroll} data-bracket-scroll={scope}>
+        {/* Up to four rounds fit beside the page margin, so they start on
+            the same edge as the title. A deeper draw takes the whole width. */}
+        <div
+          className={styles.court}
+          data-bracket-scroll={scope}
+          data-aligned={main.length <= 4 ? 'true' : undefined}
+        >
+          <div className={styles.field}>
+            <div className={styles.stripes} aria-hidden="true">
+              {STRIPES.map((i) => (
+                <span key={i} className={styles.stripe} />
+              ))}
+            </div>
           {/* Column headers go ABOVE the columns they label, and INSIDE the
               scroll container so they track the bracket sideways. They used
               to sit underneath it, which reads as a footnote rather than a
               header. They must also stay inside .wide — that is display:none
               below 1024px, and a fixed-width label row outside it scrolled
               the whole page by 754px on a phone. */}
-      <div className={styles.roundLabels} style={{ width: layout.width }}>
-              {main.map((round, index) => (
-                <div
-                  key={round.id}
-                  className={styles.roundLabel}
-                  style={{
-                    width: DEFAULT_GEOMETRY.nodeWidth,
-                    marginRight: index < main.length - 1 ? DEFAULT_GEOMETRY.columnGap : 0,
-                  }}
-                >
+            <div className={styles.roundLabels}>
+              {main.map((round) => (
+                <div key={round.id} className={styles.roundLabel}>
                   {roundLabel(round.name, dict)}
                 </div>
               ))}
@@ -201,6 +192,7 @@ export function Bracket({
                   }}
                 >
                   <MatchNode
+                    href={hrefFor(entry.match)}
                     /* PUB-12: the focus target is the element that carries
                        the aria-label, so landing on it reads the match out
                        as one sentence. Roving tabindex set on the client. */
@@ -217,6 +209,7 @@ export function Bracket({
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
 
@@ -240,6 +233,7 @@ export function Bracket({
               {round.matches.map((m) => (
                 <MatchNode
                   key={m.id}
+                  href={hrefFor(m)}
                   sides={toNodeSides(m, dict)}
                   labels={nodeLabels}
                   status={m.status as 'pending' | 'bye' | 'live' | 'complete'}
@@ -259,6 +253,7 @@ export function Bracket({
             {thirdPlace.matches.map((m) => (
               <MatchNode
                 key={m.id}
+                href={hrefFor(m)}
                 sides={toNodeSides(m, dict)}
                 labels={nodeLabels}
                 status={m.status as 'pending' | 'bye' | 'live' | 'complete'}

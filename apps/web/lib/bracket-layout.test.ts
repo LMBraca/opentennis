@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GEOMETRY } from '@opentennis/engine';
+import { DEFAULT_GEOMETRY, SCORING_PRESETS } from '@opentennis/engine';
 import {
   bracketLayout,
+  geometryFor,
   mainRounds,
   thirdPlaceRound,
   withoutConsolationPrefix,
@@ -24,6 +25,7 @@ function elimination(size: number): DrawRound[] {
       roundIndex,
       kind: 'main',
       groupId: null,
+      format: SCORING_PRESETS.bestOf3,
       matches: Array.from({ length: matchesInRound }, (_, slotIndex) => ({
         id: `m-${roundIndex}-${slotIndex}`,
         engineMatchId: `r${roundIndex}m${slotIndex}`,
@@ -51,6 +53,7 @@ function thirdPlaceFor(roundIndex: number): DrawRound {
     roundIndex,
     kind: 'thirdPlace',
     groupId: null,
+      format: SCORING_PRESETS.bestOf3,
     matches: [
       {
         id: 'm-3p',
@@ -158,6 +161,7 @@ describe('withoutConsolationPrefix', () => {
       roundIndex,
       kind: 'main',
       groupId: null,
+      format: SCORING_PRESETS.bestOf3,
       matches: [],
     }));
 
@@ -191,5 +195,33 @@ describe('withoutConsolationPrefix', () => {
     const [before] = named(['Consolation final']);
     const [after] = withoutConsolationPrefix([before!]);
     expect({ ...after, name: '' }).toEqual({ ...before!, name: '' });
+  });
+});
+
+describe('geometryFor', () => {
+  function named(a: string, b: string): DrawRound[] {
+    return elimination(2).map((round) => ({
+      ...round,
+      matches: round.matches.map((match) => ({
+        ...match,
+        sides: match.sides.map((side, i) => ({ ...side, name: i === 0 ? a : b })),
+      })),
+    }));
+  }
+
+  it('leaves a singles draw as it is, one long name included', () => {
+    expect(geometryFor(elimination(8))).toEqual(DEFAULT_GEOMETRY);
+    expect(geometryFor(named('Ana Ruiz', 'Beto Luna'))).toEqual(DEFAULT_GEOMETRY);
+    expect(geometryFor(named('María Fernanda Gutiérrez Solís', 'Beto Luna'))).toEqual(
+      DEFAULT_GEOMETRY,
+    );
+  });
+
+  it('makes room for two lines a side in doubles', () => {
+    const { nodeHeight } = geometryFor(
+      named('Óscar Valenzuela / Adriana Rentería', 'Santiago Beltrán / Renata Ocampo'),
+    );
+    // Four 18px lines, the rule between the sides, and the border.
+    expect(nodeHeight).toBeGreaterThanOrEqual(4 * 18 + 3);
   });
 });

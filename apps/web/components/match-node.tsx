@@ -21,6 +21,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react';
+import Link from 'next/link';
 import styles from './match-node.module.css';
 
 /**
@@ -53,7 +54,7 @@ const DEFAULT_LABELS: MatchNodeLabels = {
   entrant: 'Entrant',
 };
 
-export type SideState = 'winner' | 'loser' | 'undecided' | 'live';
+export type SideState = 'winner' | 'loser' | 'undecided' | 'live' | 'waiting';
 
 export interface MatchNodeSide {
   /** Display name. "Alvarez" or "Alvarez / Chen" for doubles. */
@@ -93,6 +94,12 @@ export interface MatchNodeProps extends Pick<
   readonly courtLabel?: string | null;
   readonly timeLabel?: string | null;
   readonly onSelect?: () => void;
+  /**
+   * The match's own page. Makes the whole node one link, so the accessible
+   * name below is also what the link announces. Leave it out for a bye:
+   * nobody played one, so there is nothing to open.
+   */
+  readonly href?: string | undefined;
   readonly style?: CSSProperties;
   readonly className?: string;
 }
@@ -155,7 +162,11 @@ function Side({
         ? 'undecided'
         : side.isWinner === true
           ? 'winner'
-          : 'loser';
+          : /* Only a finished match has a loser. Two players waiting to go on
+               were both greyed out, as though each had already lost. */
+            status === 'pending'
+            ? 'waiting'
+            : 'loser';
 
   return (
     <div className={styles.side} data-state={state}>
@@ -207,27 +218,24 @@ function describeMatch(
     return `${describeSide(a)} ${labels.versus} ${describeSide(b)}`;
   }
 
-  const scoreLine = (a.scores ?? [])
-    .map((value, i) => {
-      const other = b.scores?.[i];
-      return value == null || other == null ? null : `${value}-${other}`;
-    })
-    .filter((s): s is string => s !== null)
-    .join(', ');
+  /** From the point of view of whoever the sentence names first. */
+  const scoreLine = (first: MatchNodeSide, second: MatchNodeSide): string => {
+    const sets = (first.scores ?? []).flatMap((value, i) => {
+      const other = second.scores?.[i];
+      return value == null || other == null ? [] : [`${value}-${other}`];
+    });
+    return sets.length === 0 ? '' : `, ${sets.join(', ')}`;
+  };
 
   const winner = sides.find((s) => s.isWinner === true);
   if (winner === undefined || status === 'live') {
     const prefix = status === 'live' ? `${labels.live}: ` : '';
-    return `${prefix}${describeSide(a)} ${labels.versus} ${describeSide(b)}${
-      scoreLine === '' ? '' : `, ${scoreLine}`
-    }`;
+    return `${prefix}${describeSide(a)} ${labels.versus} ${describeSide(b)}${scoreLine(a, b)}`;
   }
 
   const loser = sides.find((s) => s !== winner) as MatchNodeSide;
   const verb = outcomeLabel == null ? labels.defeated : labels.beat(outcomeLabel);
-  return `${describeSide(winner)} ${verb} ${describeSide(loser)}${
-    scoreLine === '' ? '' : `, ${scoreLine}`
-  }`;
+  return `${describeSide(winner)} ${verb} ${describeSide(loser)}${scoreLine(winner, loser)}`;
 }
 
 export function MatchNode({
@@ -239,30 +247,27 @@ export function MatchNode({
   courtLabel,
   timeLabel,
   onSelect,
+  href,
   style,
   className,
   ...rest
 }: MatchNodeProps): ReactNode {
-  const interactive = onSelect !== undefined;
-  const Root = interactive ? 'button' : 'div';
+  const root = {
+    className: [styles.node, className].filter(Boolean).join(' '),
+    'data-status': status,
+    style,
+    'aria-label': describeMatch(sides, status, labels, outcomeLabel),
+    /*
+     * Pass-through so the bracket can make THIS element the keyboard
+     * focus target. Focus has to land on the element that carries the
+     * accessible name; a bare tabbable <div> wrapped around it has no
+     * name of its own and screen readers announce it inconsistently.
+     */
+    ...rest,
+  };
 
-  return (
-    <Root
-      className={[styles.node, className].filter(Boolean).join(' ')}
-      data-status={status}
-      style={style}
-      {...(interactive
-        ? { type: 'button' as const, onClick: onSelect }
-        : {})}
-      aria-label={describeMatch(sides, status, labels, outcomeLabel)}
-      /*
-       * Pass-through so the bracket can make THIS element the keyboard
-       * focus target. Focus has to land on the element that carries the
-       * accessible name; a bare tabbable <div> wrapped around it has no
-       * name of its own and screen readers announce it inconsistently.
-       */
-      {...rest}
-    >
+  const content = (
+    <>
       {/* The visible rows are decorative: the aria-label above carries the
           whole match as one readable sentence. */}
       <div aria-hidden="true" className={styles.rows}>
@@ -287,6 +292,24 @@ export function MatchNode({
           {timeLabel != null && <span>{timeLabel}</span>}
         </div>
       )}
-    </Root>
+    </>
   );
+
+  if (href !== undefined) {
+    return (
+      /* No prefetch: a 64-draw puts 63 of these on one page, and warming
+         every match to open one of them is 62 wasted queries. */
+      <Link href={href} prefetch={false} {...root}>
+        {content}
+      </Link>
+    );
+  }
+  if (onSelect !== undefined) {
+    return (
+      <button type="button" onClick={onSelect} {...root}>
+        {content}
+      </button>
+    );
+  }
+  return <div {...root}>{content}</div>;
 }

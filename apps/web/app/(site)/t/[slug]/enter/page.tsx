@@ -8,6 +8,7 @@ import { currentLocale } from '@/lib/i18n/server';
 import { dictionary } from '@/lib/i18n/dictionaries';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { BesidePhoto } from '@/components/photo';
 import { drawLabel, parseDrawSegment, type Discipline, type Division } from '@/lib/divisions';
 import { EnterForm } from './enter-form';
 import { turnstileSiteKey } from '@/lib/turnstile';
@@ -127,43 +128,45 @@ export default async function EnterPage({
         actions={<LanguageToggle active={locale} />}
       />
 
-      <PageBody width="measure">
-        {!tournament.entriesOpen ? (
-          // A printed QR outlives the entry window, so this says what happened
-          // and points somewhere useful rather than 404ing.
-          <div className={styles.closed}>
-            {/* The masthead above now carries "Inscripciones cerradas";
-                repeating it here said it twice in two type sizes. */}
-            <p className={styles.closedBody}>{dict.entriesClosedBody}</p>
-            {!isDraft && (
-              <Link href={`/t/${slug}`} className={styles.closedLink}>
-                {dict.viewDraws}
-              </Link>
-            )}
-          </div>
-        ) : open.length === 0 ? (
-          <p className={styles.closedBody}>{dict.noDraws}</p>
-        ) : (
-          <EnterForm
-            slug={slug}
-            dict={dict}
-            turnstileSiteKey={turnstileSiteKey()}
-            locale={locale}
-            preselected={preselected}
-            {...(src !== undefined ? { source: src } : {})}
-        showDrawsLink={!isDraft}
-            draws={open.map((e) => ({
-              id: e.id,
-              label: drawLabel(
-                e.code,
-                e.division as Division,
-                e.discipline as Discipline,
-                dict,
-              ),
-              discipline: e.discipline,
-            }))}
-          />
-        )}
+      <PageBody>
+        <BesidePhoto name="racketAndBalls">
+          {!tournament.entriesOpen ? (
+            // A printed QR outlives the entry window, so this says what happened
+            // and points somewhere useful rather than 404ing.
+            <div className={styles.closed}>
+              {/* The masthead above now carries "Inscripciones cerradas";
+                  repeating it here said it twice in two type sizes. */}
+              <p className={styles.closedBody}>{dict.entriesClosedBody}</p>
+              {!isDraft && (
+                <Link href={`/t/${slug}`} className={styles.closedLink}>
+                  {dict.viewDraws}
+                </Link>
+              )}
+            </div>
+          ) : open.length === 0 ? (
+            <p className={styles.closedBody}>{dict.noDraws}</p>
+          ) : (
+            <EnterForm
+              slug={slug}
+              dict={dict}
+              turnstileSiteKey={turnstileSiteKey()}
+              locale={locale}
+              preselected={preselected}
+              {...(src !== undefined ? { source: src } : {})}
+          showDrawsLink={!isDraft}
+              draws={open.map((e) => ({
+                id: e.id,
+                label: drawLabel(
+                  e.code,
+                  e.division as Division,
+                  e.discipline as Discipline,
+                  dict,
+                ),
+                discipline: e.discipline,
+              }))}
+            />
+          )}
+        </BesidePhoto>
     </PageBody>
     </main>
   );

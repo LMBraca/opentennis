@@ -1,10 +1,10 @@
 /**
  * One match, as a row.
  *
- * Shared by the match detail sheet (PUB-6), a player's history (PUB-9) and
- * their path through a draw (PUB-5), so the three pages cannot disagree
- * about how a score reads. They each show the same thing at a different
- * zoom; three renderings of "6-3 7-6(5) RET" would drift and one of them
+ * A player's history (PUB-9) and their path through a draw (PUB-5) use the
+ * card. The match page (PUB-6) lays its score out as a table but borrows
+ * `scoreLine` for the matches that led there, so the three pages cannot
+ * disagree about how a score reads. Three renderings of "6-3 7-6(5) RET" would drift and one of them
  * would end up wrong about who won.
  *
  * Server component: it renders text, so there is no reason to ship it.

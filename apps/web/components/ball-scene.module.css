@@ -17,16 +17,23 @@
  * wordmark and headline left, balls right. Confining the canvas rather than
  * offsetting the camera keeps the shader ignorant of layout, so the framing
  * is a CSS decision and stays one.
+ *
+ * Anchored to the 72rem content column, not to the window. The language
+ * toggle sits at the right end of that column, so a scene hung off the
+ * window's edge slid towards the toggle as the window widened and passed
+ * behind it around 1600px. At this width the cluster's centre is 212px in
+ * from the column's edge, which keeps the top ball 24px clear of the toggle
+ * whatever the window does.
+ *
+ * A fixed height for the same reason: the balls are sized by the canvas, and
+ * a masthead that grew by a line of title used to grow the balls with it.
  */
 @media (min-width: 900px) {
   .host {
-    left: auto;
-    width: min(50%, 40rem);
+    inset: 5rem max(0px, 50% - 36rem) auto auto;
+    width: 26.5rem;
+    height: 19rem;
     opacity: 1;
-    /* Starts below the wordmark row. The language toggle lives at the far
-       right of that row, and a ball passing behind a bordered control reads
-       as a collision rather than a composition. */
-    top: 7rem;
   }
 }
 

@@ -13,6 +13,8 @@ import { listUpdates, type UpdateSummary } from '@/lib/queries';
 import { excerptFrom } from '@/lib/markdown';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { Photo } from '@/components/photo';
+import { photoFor } from '@/lib/photo-choice';
 import { SiteNav } from '@/components/site-nav';
 import { Reveal } from '@/components/reveal';
 import { currentLocale } from '@/lib/i18n/server';
@@ -49,7 +51,11 @@ function Lead({
   readonly locale: string;
 }) {
   return (
-    <Link href={`/blog/${update.slug}`} className={styles.lead}>
+    <Link
+      href={`/blog/${update.slug}`}
+      className={styles.lead}
+      data-cover={update.coverUrl === null ? undefined : 'true'}
+    >
       {update.coverUrl !== null && (
         /* eslint-disable-next-line @next/next/no-img-element --
            Covers are arbitrary remote URLs an admin pastes in. next/image
@@ -89,7 +95,7 @@ function Row({
         /* eslint-disable-next-line @next/next/no-img-element -- see Lead */
         <img src={update.coverUrl} alt="" className={styles.thumb} loading="lazy" />
       ) : (
-        <span className={styles.thumbEmpty} aria-hidden="true" />
+        <Photo name={photoFor(update.id)} sizes="7rem" className={styles.thumbEmpty} />
       )}
       <span className={styles.rowBody}>
         <span className={styles.meta}>{formatDate(update.publishedAt, locale)}</span>

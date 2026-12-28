@@ -70,6 +70,7 @@ export function roundLabel(name: string, dict: Dictionary): string {
   if (name === 'Final') return dict.roundFinal;
   if (name === 'Semifinal') return dict.roundSemifinal;
   if (name === 'Quarterfinal') return dict.roundQuarterfinal;
+  if (name === 'Third-place playoff') return dict.thirdPlace;
 
   const roundOf = /^Round of (\d+)$/.exec(name);
   if (roundOf !== null) {

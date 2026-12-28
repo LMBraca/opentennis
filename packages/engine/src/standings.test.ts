@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EngineError } from './errors';
-import { BEST_OF_3 } from './scoring';
+import { BEST_OF_3, PRO_SET_8 } from './scoring';
 import {
   DEFAULT_POINTS,
   computeStandings,
@@ -42,6 +42,17 @@ function standings(entrantIds: string[], results: MatchResultInput[]) {
 }
 
 describe('computeStandings', () => {
+  it('reads a match under its own format when it has one', () => {
+    // An 8-4 pro set is a finished match under PRO_SET_8 and nonsense under
+    // the group's best of three.
+    const proSet = result('a', 'b', [set(8, 4)]);
+    expect(() => standings(['a', 'b'], [proSet])).toThrow(EngineError);
+
+    const table = standings(['a', 'b'], [{ ...proSet, format: PRO_SET_8 }]);
+    expect(recordFor(table, 'a')).toMatchObject({ matchesWon: 1, setsWon: 1, gamesWon: 8 });
+    expect(recordFor(table, 'b')).toMatchObject({ matchesLost: 1, gamesWon: 4 });
+  });
+
   it('starts everyone at zero', () => {
     const table = standings(['a', 'b', 'c'], []);
     expect(table.records).toHaveLength(3);

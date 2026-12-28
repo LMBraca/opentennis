@@ -40,6 +40,7 @@ import { isCellLinkable, overviewCellState } from '@/lib/overview-cell';
 import { drawLabel, drawSegment, type Discipline, type Division } from '@/lib/divisions';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { PlaceLine } from '@/components/place-line';
 import { SiteNav } from '@/components/site-nav';
 import { currentLocale } from '@/lib/i18n/server';
 import { dictionary, fill, type Dictionary } from '@/lib/i18n/dictionaries';
@@ -205,6 +206,7 @@ export default async function TournamentPage({ params }: Params) {
   return (
     <main className={styles.page}>
       <PageHeader
+        place={<PlaceLine dict={dict} />}
         title={tournament.name}
         nav={<SiteNav dict={dict} />}
         actions={<LanguageToggle active={locale} />}

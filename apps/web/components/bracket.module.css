@@ -11,17 +11,65 @@
   .wide { display: block; }
 }
 
-/* Only this surface scrolls sideways -- never the page body. */
-.canvasScroll {
+/*
+ * The court. The draw is played on grass mown in stripes, one stripe per
+ * round, with white cards on top and white painted lines between them.
+ *
+ * Edge to edge, not a panel: it cancels the page gutter, which the draw page
+ * declares as --draw-gutter. A court with a margin round it is a card.
+ *
+ * Only this surface scrolls sideways -- never the page body.
+ */
+.court {
+  --bracket-zoom: 1;
+  container-type: inline-size;
+  margin-inline: calc(-1 * var(--draw-gutter));
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: var(--space-2);
+  background: var(--court-700);
   /* Pinch-zoom stays available: clamping user scaling is an a11y failure. */
   touch-action: pan-x pan-y pinch-zoom;
 }
 
+/* As wide as the bracket or the screen, whichever is more, so the stripes
+   never stop short of the right edge. */
+.field {
+  --column: calc((var(--node-width) + var(--column-gap)) * var(--bracket-zoom));
+  --half-gap: calc(var(--column-gap) / 2 * var(--bracket-zoom));
+  --start: var(--half-gap);
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  /* Half a gap at the start puts every column in the middle of its stripe. */
+  padding: var(--space-6) var(--half-gap) var(--space-12) var(--start);
+}
+
+/* The left edge of the 72rem column everything else on the page sits in. */
+.court[data-aligned] .field {
+  --start: max(var(--half-gap), 50cqw - 36rem + var(--draw-gutter));
+}
+
+.stripes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Hard edges between two flat greens. A gradient would be the obvious way to
+   draw this and the design system bans them; mown grass has a line anyway. */
+.stripe {
+  flex: none;
+  width: var(--column);
+}
+.stripe:nth-child(even) { background: var(--court-800); }
+/* The first one also covers whatever margin the draw starts after. */
+.stripe:first-child { width: calc(var(--column) + var(--start) - var(--half-gap)); }
+
 .canvas {
   position: relative;
+  /* Node heights are the engine's here, and it already left the room. */
+  --node-name-pad: 0px;
 }
 
 .connectors {
@@ -30,9 +78,10 @@
   pointer-events: none;
 }
 
+/* Painted lines, so white. */
 .connector {
   fill: none;
-  stroke: var(--line-200);
+  stroke: rgb(255 255 255 / 0.55);
   stroke-width: 1;
 }
 
@@ -42,10 +91,19 @@
 
 /* The focus ring has to clear the node, not sit on its hairline, or it is
    invisible against the border it overlaps. */
-.node [data-match-id]:focus-visible {
-  outline: 2px solid var(--clay-500);
+.node [data-match-id]:focus-visible,
+.narrow a:focus-visible {
+  outline: 2px solid var(--paper-0);
   outline-offset: 3px;
   border-radius: var(--radius-data);
+}
+
+/* The node's own hover is an olive edge, which vanishes on olive grass. */
+.node > * { height: 100%; }
+
+.node a:hover {
+  outline: 1px solid var(--paper-0);
+  outline-offset: 2px;
 }
 
 /* Fill the box the engine's geometry allocated, so every node in a column is
@@ -55,31 +113,34 @@
 }
 
 .roundLabels {
+  position: relative;
   display: flex;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line-100);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
 .roundLabel {
   flex: none;
-  font-family: var(--font-text);
-  font-size: var(--type-body-sm);
-  line-height: var(--type-body-sm-lh);
-  font-weight: 500;
-  color: var(--ink-500);
+  width: calc(var(--node-width) * var(--bracket-zoom));
+  margin-right: calc(var(--column-gap) * var(--bracket-zoom));
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-size: var(--type-title-m);
+  line-height: var(--type-title-m-lh);
+  font-weight: 600;
+  color: var(--paper-0);
 }
+.roundLabel:last-child { margin-right: 0; }
 
 /* --- Round columns, phone and tablet -------------------------------- */
 
 .narrow {
   display: flex;
-  gap: var(--space-4);
+  margin-inline: calc(-1 * var(--draw-gutter));
+  background: var(--court-700);
   overflow-x: auto;
   /* One swipe moves exactly one round, matching the mental model of moving
      through a draw. */
   scroll-snap-type: x mandatory;
-  padding-bottom: var(--space-4);
   touch-action: pan-x pan-y pinch-zoom;
 }
 
@@ -87,11 +148,14 @@
   .narrow { display: none; }
 }
 
+/* One stripe per round here too, so a swipe crosses exactly one. */
 .column {
-  flex: 0 0 min(88vw, 320px);
+  flex: 0 0 min(88vw, 340px);
   scroll-snap-align: start;
   min-width: 0;
+  padding: var(--space-6) var(--space-4) var(--space-8);
 }
+.column:nth-child(even) { background: var(--court-800); }
 
 .columnHead {
   display: flex;
@@ -99,21 +163,19 @@
   justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--line-200);
   font-family: var(--font-display);
   font-variation-settings: 'wdth' 112;
   font-weight: 600;
   font-size: var(--type-title-m);
   line-height: var(--type-title-m-lh);
-  color: var(--ink-900);
+  color: var(--paper-0);
 }
 
 .columnCount {
   font-family: var(--font-text);
-  font-size: var(--type-label);
+  font-size: var(--type-body-sm);
   font-weight: 500;
-  color: var(--ink-500);
+  color: rgb(255 255 255 / 0.72);
 }
 
 .columnMatches {
@@ -122,10 +184,12 @@
   gap: var(--space-2);
 }
 
+/* Same court, next stripe down: a painted line and then one more match. */
 .thirdPlace {
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--line-200);
+  margin-inline: calc(-1 * var(--draw-gutter));
+  padding: var(--space-6) var(--draw-gutter) var(--space-12);
+  border-top: 1px solid rgb(255 255 255 / 0.55);
+  background: var(--court-700);
 }
 
 .thirdPlaceNode {
@@ -161,4 +225,18 @@
  */
 @media (prefers-reduced-motion: reduce) {
   .node { animation: none; }
+}
+
+/* Paper is one ink on white, so the grass goes and its white type with it. */
+@media print {
+  .court,
+  .narrow,
+  .column,
+  .column:nth-child(even),
+  .thirdPlace { background: none; }
+  .stripes { display: none; }
+  .roundLabel,
+  .columnHead,
+  .columnCount { color: #000; }
+  .connector { stroke: #000; }
 }

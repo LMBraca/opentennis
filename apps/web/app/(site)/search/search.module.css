@@ -13,6 +13,11 @@
   background: var(--paper-0); color: var(--clay-500); cursor: pointer;
   font-family: var(--font-text); font-size: var(--type-body-sm); font-weight: 600;
 }
+/* Before a search there is nothing to list, so the page shows a court. */
+.photo { aspect-ratio: 4 / 3; }
+@media (min-width: 640px) {
+  .photo { aspect-ratio: 5 / 2; }
+}
 .empty { font-family: var(--font-text); font-size: var(--type-body); color: var(--ink-500); }
 .results { list-style: none; margin: 0; padding: 0; }
 .hit {

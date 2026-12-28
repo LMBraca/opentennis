@@ -9,7 +9,8 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-4);
-    margin-bottom: var(--space-3);
+    max-width: calc(72rem - 2 * var(--draw-gutter));
+    margin: 0 auto var(--space-3);
   }
 }
 
