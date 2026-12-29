@@ -173,9 +173,9 @@ The score is the largest thing on it. Below that: when and where, each side's pa
 
 ### Photographs
 
-Real photographs, in full colour, of courts and the things on them. `Photo` crops one to the box it is given; `BesidePhoto` puts one beside a narrow form or text. They go where a page would otherwise have an empty third, and never push scores or matches down: the order of play drops its picture on a phone, and the match page puts it last.
+Real photographs, in full colour, of courts and the things on them. `Photo` crops one to the box it is given; `BesidePhoto` puts one beside a narrow form or text. `PhotoPlate` puts words on a plate at the foot of a wide one, and `EmptyPhoto` is that for a page with nothing to list yet: a new club sees those pages first, so they are not left as one grey line. They go where a page would otherwise have an empty third, and never push scores or matches down: the order of play drops its picture on a phone, and the match page puts it last.
 
-Type never sits on a photograph. It gets a solid plate (the home card), because the pictures are meant to be swapped and nobody will recheck the contrast. They are decoration, so the alt is empty. Sources, licences and how to use the club's own are in `docs/photos.md`.
+Type never sits on a photograph. It gets a solid plate, because the pictures are meant to be swapped and nobody will recheck the contrast. They are decoration, so the alt is empty. Sources, licences and how to use the club's own are in `docs/photos.md`.
 
 ### The place line
 

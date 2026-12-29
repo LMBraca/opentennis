@@ -12,6 +12,7 @@ import type { Metadata } from 'next';
 import { listMedia, type MediaItem } from '@/lib/queries';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
+import { EmptyPhoto } from '@/components/photo';
 import { SiteNav } from '@/components/site-nav';
 import { Gallery } from '@/components/gallery';
 import { Reveal } from '@/components/reveal';
@@ -77,7 +78,7 @@ export default async function MediaPage() {
 
       <PageBody>
         {albums.length === 0 ? (
-          <p className={styles.empty}>{dict.noMedia}</p>
+          <EmptyPhoto name="courtFromAbove">{dict.noMedia}</EmptyPhoto>
         ) : (
           albums.map((album, i) => (
             <Reveal key={album.slug} delay={i * 60}>

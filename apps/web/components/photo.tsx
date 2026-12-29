@@ -38,6 +38,45 @@ export function Photo({
   );
 }
 
+/**
+ * A wide photograph with words on a solid plate at its foot.
+ *
+ * The words are never on the picture itself. White type over a photograph is
+ * only as readable as the photograph is dark, and these are meant to be
+ * swapped. The plate also lets the picture keep its colour.
+ */
+export function PhotoPlate({
+  name,
+  className,
+  children,
+}: {
+  readonly name: PhotoName;
+  readonly className?: string | undefined;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <div className={[styles.plated, className].filter(Boolean).join(' ')}>
+      <Photo name={name} sizes="(min-width: 72rem) 68rem, 100vw" className={styles.wide} eager />
+      <div className={styles.plate}>{children}</div>
+    </div>
+  );
+}
+
+/** What a page says when it has nothing to list yet. */
+export function EmptyPhoto({
+  name,
+  children,
+}: {
+  readonly name: PhotoName;
+  readonly children: string;
+}): ReactNode {
+  return (
+    <PhotoPlate name={name}>
+      <p className={styles.emptyText}>{children}</p>
+    </PhotoPlate>
+  );
+}
+
 /** A narrow column of text or a form, with a photograph in the room it leaves. */
 export function BesidePhoto({
   name,

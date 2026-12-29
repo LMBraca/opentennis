@@ -9,12 +9,6 @@
 
 /* --- Content ----------------------------------------------------------- */
 
-.empty {
-  font-size: var(--type-body);
-  color: var(--ink-500);
-  padding: var(--space-8) 0;
-}
-
 .meta {
   display: block;
   font-size: var(--type-body-sm);
@@ -48,17 +42,20 @@
   /* Fixed ratio so the page does not reflow as the cover loads. */
 }
 
+/* A court when there is no cover. */
+.leadStandIn { aspect-ratio: 16 / 9; border-radius: 0; }
+
 .leadBody { padding: var(--space-6); }
 
 /* On a wide screen the words go beside the picture, so the card can run the
    width of the page without the picture filling the whole window. */
 @media (min-width: 900px) {
-  .lead[data-cover] {
+  .lead {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: center;
   }
-  .lead[data-cover] .leadBody { padding: var(--space-8); }
+  .leadBody { padding: var(--space-8); }
 }
 
 .leadTitle {

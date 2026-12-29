@@ -20,9 +20,9 @@ the post has none.
 
 | File | Where |
 | --- | --- |
-| `desert-court.jpg` | Home, the tournament being played |
-| `ball-on-line.jpg`, `net.jpg`, `court-corner.jpg`, `net-and-bench.jpg` | Home, coming tournaments; posts with no cover |
-| `court-from-above.jpg` | Order of play, on a wide screen |
+| `desert-court.jpg` | Home, the tournament being played, or no tournament at all |
+| `ball-on-line.jpg`, `net.jpg`, `court-corner.jpg`, `net-and-bench.jpg` | Home, coming tournaments; posts with no cover; `ball-on-line.jpg` also on a blog with no posts |
+| `court-from-above.jpg` | Order of play, on a wide screen; a gallery with no pictures |
 | `long-shadows.jpg` | Match page |
 | `net-and-bench.jpg` | Player search, before a search |
 | `racket-and-balls.jpg` | Entry form |
