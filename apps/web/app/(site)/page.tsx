@@ -23,9 +23,9 @@ import { LiveDot } from '@/components/category-chip';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
 import { PlaceLine } from '@/components/place-line';
-import { Photo } from '@/components/photo';
+import { EmptyPhoto, Photo, PhotoPlate } from '@/components/photo';
 import { Reveal } from '@/components/reveal';
-import { photoAt, photoFor } from '@/lib/photo-choice';
+import { photoAt, postPhotoAt } from '@/lib/photo-choice';
 import { drawPreviews } from '@/lib/queries';
 import { drawLabel, drawSegment, type Discipline, type Division } from '@/lib/divisions';
 import { currentLocale } from '@/lib/i18n/server';
@@ -183,30 +183,22 @@ async function FeatureCard({
 
   return (
     <article className={styles.feature}>
-      <div className={styles.featureHead}>
-        <Photo
-          name="desertCourt"
-          sizes="(min-width: 72rem) 68rem, 100vw"
-          className={styles.featurePhoto}
-          eager
-        />
-        <div className={styles.featurePlate}>
-          <span className={styles.featureMeta}>
-            {dateRange(tournament.startDate, tournament.endDate, locale)}
-          </span>
-          <Link
-            href={tournament.firstDrawPath ?? `/t/${tournament.slug}`}
-            className={styles.featureName}
-          >
-            {tournament.name}
+      <PhotoPlate name="desertCourt" className={styles.featureHead}>
+        <span className={styles.featureMeta}>
+          {dateRange(tournament.startDate, tournament.endDate, locale)}
+        </span>
+        <Link
+          href={tournament.firstDrawPath ?? `/t/${tournament.slug}`}
+          className={styles.featureName}
+        >
+          {tournament.name}
+        </Link>
+        {hasOrder && (
+          <Link href={`/t/${tournament.slug}/order`} className={styles.orderLink}>
+            {dict.orderOfPlay}
           </Link>
-          {hasOrder && (
-            <Link href={`/t/${tournament.slug}/order`} className={styles.orderLink}>
-              {dict.orderOfPlay}
-            </Link>
-          )}
-        </div>
-      </div>
+        )}
+      </PhotoPlate>
 
       {/* A summary, not a bracket: a full draw at this size would be
           unreadable and would cost as much as the page it links to. */}
@@ -277,7 +269,7 @@ export default async function Home() {
 
       <PageBody>
         {tournaments.length === 0 ? (
-          <p className={styles.empty}>{dict.noTournaments}</p>
+          <EmptyPhoto name="desertCourt">{dict.noTournaments}</EmptyPhoto>
         ) : (
           <>
             {featured !== undefined && (
@@ -325,7 +317,7 @@ export default async function Home() {
                     <Link href={`/blog/${u.slug}`} className={styles.updateCard}>
                       {u.coverUrl === null ? (
                         <Photo
-                          name={photoFor(u.id)}
+                          name={postPhotoAt(i)}
                           sizes="(min-width: 640px) 34rem, 100vw"
                           className={styles.updateThumb}
                         />

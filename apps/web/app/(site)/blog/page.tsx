@@ -13,8 +13,8 @@ import { listUpdates, type UpdateSummary } from '@/lib/queries';
 import { excerptFrom } from '@/lib/markdown';
 import { LanguageToggle } from '@/components/language-toggle';
 import { PageHeader, PageBody } from '@/components/page-header';
-import { Photo } from '@/components/photo';
-import { photoFor } from '@/lib/photo-choice';
+import { EmptyPhoto, Photo } from '@/components/photo';
+import { postPhotoAt } from '@/lib/photo-choice';
 import { SiteNav } from '@/components/site-nav';
 import { Reveal } from '@/components/reveal';
 import { currentLocale } from '@/lib/i18n/server';
@@ -51,12 +51,15 @@ function Lead({
   readonly locale: string;
 }) {
   return (
-    <Link
-      href={`/blog/${update.slug}`}
-      className={styles.lead}
-      data-cover={update.coverUrl === null ? undefined : 'true'}
-    >
-      {update.coverUrl !== null && (
+    <Link href={`/blog/${update.slug}`} className={styles.lead}>
+      {update.coverUrl === null ? (
+        <Photo
+          name={postPhotoAt(0)}
+          sizes="(min-width: 900px) 41rem, 100vw"
+          className={styles.leadStandIn}
+          eager
+        />
+      ) : (
         /* eslint-disable-next-line @next/next/no-img-element --
            Covers are arbitrary remote URLs an admin pastes in. next/image
            would need every future host in next.config, and a broken image is
@@ -82,10 +85,13 @@ function Lead({
 
 function Row({
   update,
+  index,
   dict,
   locale,
 }: {
   readonly update: UpdateSummary;
+  /** Its place among the newest, counting the lead as 0. */
+  readonly index: number;
   readonly dict: Dictionary;
   readonly locale: string;
 }) {
@@ -95,7 +101,7 @@ function Row({
         /* eslint-disable-next-line @next/next/no-img-element -- see Lead */
         <img src={update.coverUrl} alt="" className={styles.thumb} loading="lazy" />
       ) : (
-        <Photo name={photoFor(update.id)} sizes="7rem" className={styles.thumbEmpty} />
+        <Photo name={postPhotoAt(index)} sizes="7rem" className={styles.thumbEmpty} />
       )}
       <span className={styles.rowBody}>
         <span className={styles.meta}>{formatDate(update.publishedAt, locale)}</span>
@@ -130,7 +136,7 @@ export default async function UpdatesPage() {
 
       <PageBody>
         {lead === undefined ? (
-          <p className={styles.empty}>{dict.noUpdates}</p>
+          <EmptyPhoto name="ballOnLine">{dict.noUpdates}</EmptyPhoto>
         ) : (
           <>
             <Reveal>
@@ -141,7 +147,7 @@ export default async function UpdatesPage() {
                 {rest.map((u, i) => (
                   <li key={u.id}>
                     <Reveal delay={i * 60}>
-                      <Row update={u} dict={dict} locale={intl} />
+                      <Row update={u} index={i + 1} dict={dict} locale={intl} />
                     </Reveal>
                   </li>
                 ))}

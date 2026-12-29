@@ -14,6 +14,32 @@
   object-fit: cover;
 }
 
+.plated { overflow: hidden; border-radius: var(--radius-data); }
+.plated .wide { aspect-ratio: 16 / 10; border-radius: 0; }
+
+.plate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-6);
+  background: var(--court-700);
+  color: var(--paper-0);
+}
+
+.emptyText {
+  font-family: var(--font-display);
+  font-size: var(--type-title-l);
+  line-height: var(--type-title-l-lh);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .plated { position: relative; display: flex; align-items: flex-end; min-height: 28rem; }
+  .plated .wide { position: absolute; inset: 0; aspect-ratio: auto; }
+  .plate { position: relative; max-width: min(48rem, 80%); padding: var(--space-6) var(--space-8); }
+}
+
 .beside { display: grid; gap: var(--space-12); }
 .column { min-width: 0; max-width: 38rem; }
 .side { aspect-ratio: 4 / 3; }
@@ -30,4 +56,6 @@
 
 @media print {
   .box { display: none; }
+  .plated { min-height: 0; }
+  .plate { background: none; color: #000; }
 }

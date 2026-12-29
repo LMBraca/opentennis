@@ -5,12 +5,6 @@
   font-family: var(--font-text);
 }
 
-.empty {
-  font-size: var(--type-body);
-  color: var(--ink-500);
-  padding: var(--space-8) 0;
-}
-
 .album { margin-bottom: var(--space-16); }
 
 .albumHead {

@@ -186,12 +186,6 @@
   color: var(--ink-500);
 }
 
-.empty {
-  font-size: var(--type-body);
-  color: var(--ink-500);
-  padding: var(--space-8) 0;
-}
-
 /* Club name and language toggle share the top line of the hero. */
 
 /* Remaining tournaments, sharing the feature card's heading. */
@@ -207,27 +201,8 @@
   overflow: hidden;
 }
 
-/*
- * The name is on a plate of its own and not on the picture. White type over a
- * photograph is only as readable as the photograph is dark, and this one is
- * meant to be swapped. The plate also lets the picture keep its colour.
- */
-.featurePhoto { aspect-ratio: 16 / 10; border-radius: 0; }
-
-.featurePlate {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-6);
-  background: var(--court-700);
-  color: var(--paper-0);
-}
-
-@media (min-width: 640px) {
-  .featureHead { position: relative; display: flex; align-items: flex-end; min-height: 28rem; }
-  .featurePhoto { position: absolute; inset: 0; aspect-ratio: auto; }
-  .featurePlate { position: relative; max-width: min(48rem, 80%); padding: var(--space-6) var(--space-8); }
-}
+/* The card has its own corners. */
+.featureHead { border-radius: 0; }
 
 .featureMeta {
   font-size: var(--type-body-sm);
@@ -274,11 +249,6 @@
 }
 .orderLink:hover { text-decoration-thickness: 2px; }
 .orderLink:focus-visible { outline: 2px solid var(--paper-0); outline-offset: 2px; }
-
-@media print {
-  .featureHead { min-height: 0; }
-  .featurePlate { background: none; color: #000; }
-}
 
 .drawList {
   list-style: none;
